@@ -16,11 +16,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
     // Installable app: the service worker caches the app itself so it opens even with a weak
-    // signal in the gym. API responses are never cached.
+    // signal in the gym. API responses are never cached. A new version takes over at once and
+    // the page reloads by itself (registered in main.tsx).
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script',
+      injectRegister: false,
       workbox: {
+        clientsClaim: true,
+        skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallbackDenylist: [/^\/api\//],
       },
