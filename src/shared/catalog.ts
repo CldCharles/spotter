@@ -96,6 +96,7 @@ export const CATALOG: readonly Exercise[] = [
     ['usp-squat-press', 'Squat Press', 'legs', USP],
     ['booty-builder-hip-thrust', 'Standing Hip Thrust', 'legs', 'BootyBuilder'],
     ['usp-t-bar-row', 'T-Bar Row', 'back', USP],
+    ['leg-press-calf-raise', 'Mollets à la presse', 'legs', `${HS} Linear Leg Press`],
     ['gymleco-viking-press', 'Viking Press', 'shoulders', 'Gymleco'],
   ]),
   ...group('smith', [
@@ -103,6 +104,7 @@ export const CATALOG: readonly Exercise[] = [
     ['smith-bench-press', 'Développé couché à la Smith', 'chest', 'Smith machine'],
     ['smith-incline-press', 'Développé incliné à la Smith', 'chest', 'Smith machine'],
     ['smith-lunge', 'Fentes à la Smith', 'legs', 'Smith machine'],
+    ['smith-calf-raise', 'Mollets debout à la Smith', 'legs', 'Smith machine'],
   ]),
   ...group('cable', [
     ['cable-lat-pulldown', 'Tirage vertical à la poulie', 'back', 'Cybex Jungle Gym'],
@@ -111,6 +113,10 @@ export const CATALOG: readonly Exercise[] = [
     ['cable-crossover', 'Écarté à la poulie', 'chest', 'Cybex Jungle Gym'],
     ['cable-face-pull', 'Face pull', 'shoulders', 'Cybex Jungle Gym'],
     ['cable-biceps-curl', 'Curl biceps à la poulie', 'arms', 'Cybex Jungle Gym'],
+    ['cable-hammer-curl', 'Curl marteau à la poulie', 'arms', 'Cybex Jungle Gym'],
+    ['cable-overhead-triceps', 'Extension triceps au-dessus de la tête à la poulie', 'arms', 'Cybex Jungle Gym'],
+    ['cable-lateral-raise', 'Élévations latérales à la poulie', 'shoulders', 'Cybex Jungle Gym'],
+    ['cable-crunch', 'Crunch à la poulie', 'core', 'Cybex Jungle Gym'],
   ]),
   ...group('barbell', [
     ['barbell-bench-press', 'Développé couché', 'chest', 'Banc olympique Cybex'],
@@ -131,6 +137,7 @@ export const CATALOG: readonly Exercise[] = [
     ['dumbbell-row', 'Rowing haltère', 'back', 'Haltères 2 – 60 kg'],
     ['dumbbell-curl', 'Curl haltères', 'arms', 'Haltères 2 – 60 kg'],
     ['dumbbell-hammer-curl', 'Curl marteau', 'arms', 'Haltères 2 – 60 kg'],
+    ['dumbbell-incline-curl', 'Curl incliné haltères', 'arms', 'Haltères 2 – 60 kg'],
     ['dumbbell-overhead-triceps', 'Extension triceps haltère', 'arms', 'Haltères 2 – 60 kg'],
     ['dumbbell-lunge', 'Fentes haltères', 'legs', 'Haltères 2 – 60 kg'],
     ['dumbbell-romanian-deadlift', 'Soulevé de terre roumain haltères', 'legs', 'Haltères 2 – 60 kg'],
