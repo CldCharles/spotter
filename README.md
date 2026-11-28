@@ -17,6 +17,7 @@ la charge et les répétitions de la prochaine fois.
 - **Hors ligne** : la séance en cours est gardée sur le téléphone. Une séance terminée sans réseau
   est envoyée dès le retour de la connexion.
 - **Installable** sur l’écran d’accueil (PWA).
+- **Mode démo** sans compte (« Essayer la démo » sur l’écran de connexion), avec des données fictives.
 
 ## Architecture
 
@@ -50,6 +51,18 @@ L’état partagé passe par trois contextes React, chacun avec une seule respon
 | `AuthContext` | Demande au serveur qui est connecté ; connexion et déconnexion. |
 | `WorkoutContext` | La séance en cours (reducer pur dans `activeWorkout.ts`), sauvegardée sur le téléphone après chaque série, et la file d’envoi des séances terminées. |
 | `RestTimerContext` | Le repos entre deux séries. Il garde l’heure de fin, pas un compte à rebours, donc reste juste après un verrouillage ou un rechargement. Deux contextes : les actions (stables) et l’heure de fin, pour que seule la barre du minuteur se redessine chaque seconde. |
+
+### Mode démo
+
+Un invité essaie l’app sans compte, et **sans jamais atteindre le serveur** :
+
+- `api` (`src/web/lib/api.ts`) est une façade : chaque appel part vers le serveur, ou vers
+  `demoApi` (`src/web/demo/demoApi.ts`) en mode démo. Les écrans ne savent pas lequel répond.
+- `demoApi` a les mêmes fonctions et la même validation (schémas Zod partagés) que le serveur,
+  mais garde les données dans l’onglet (`sessionStorage`), à partir de données fictives
+  générées autour de la date du jour (`demoData.ts`).
+- Les données gardées sur le téléphone passent aussi dans `sessionStorage` : celles d’un invité
+  ne se mélangent jamais aux tiennes. Quitter la démo ou fermer l’onglet efface tout.
 
 Le reste (programmes, séances, mesures) est chargé par chaque écran avec `useResource`. Les programmes
 sont aussi gardés sur le téléphone, pour lancer une séance sans réseau.

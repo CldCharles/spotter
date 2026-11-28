@@ -1,18 +1,21 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, ApiError, SESSION_EXPIRED } from '../lib/api';
+import { enterDemo, isDemo, leaveDemo } from '../demo/demoMode';
 
 // Who is signed in. The session itself lives in an HttpOnly cookie that JavaScript cannot
 // read: the app only asks the server "who am I?" and remembers the answer.
+// A guest can also try the app in demo mode, with fictional data that never leaves the browser.
 
 type AuthState =
   | { status: 'loading' }
   | { status: 'signed-out' }
-  | { status: 'signed-in'; username: string };
+  | { status: 'signed-in'; username: string; demo: boolean };
 
 interface AuthContextValue {
   state: AuthState;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  startDemo: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -23,12 +26,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const { username } = await api.me();
-      setState({ status: 'signed-in', username });
+      setState({ status: 'signed-in', username, demo: isDemo() });
     } catch (error) {
       // Only a clear "not signed in" shows the login screen. Offline or server restarting:
       // keep the app usable, the next request will tell if the session is really gone.
       if (error instanceof ApiError && error.status === 401) setState({ status: 'signed-out' });
-      else setState({ status: 'signed-in', username: '' });
+      else setState({ status: 'signed-in', username: '', demo: false });
     }
   }, []);
 
@@ -49,7 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     logout: async () => {
       await api.logout();
+      if (isDemo()) leaveDemo();
       setState({ status: 'signed-out' });
+    },
+    startDemo: () => {
+      enterDemo();
+      setState({ status: 'signed-in', username: 'Invité', demo: true });
     },
   }), [state, refresh]);
 

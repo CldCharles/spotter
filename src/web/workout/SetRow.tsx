@@ -2,7 +2,7 @@ import { Check } from 'lucide-react';
 import { LOAD_STEP, type Equipment } from '../../shared/catalog';
 import { Field } from '../components/Field';
 import { Stepper } from '../components/Stepper';
-import { formatDuration, formatWeight } from '../lib/format';
+import { formatDuration, formatLoad } from '../lib/format';
 import type { DraftSet } from './activeWorkout';
 
 export type SetState = 'done' | 'next' | 'later';
@@ -23,7 +23,7 @@ interface SetRowProps {
  * tap validates it and starts the rest. Done and later sets are a single line.
  */
 export function SetRow({ number, set, state, equipment, restSeconds, onChange, onComplete, onReopen }: SetRowProps) {
-  const summary = `${formatWeight(set.weight)} × ${set.reps}`;
+  const summary = `${formatLoad(set.weight, equipment === 'bodyweight')} × ${set.reps}`;
 
   if (state === 'done') {
     return (

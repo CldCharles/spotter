@@ -11,7 +11,7 @@ const ERRORS: Record<string, string> = {
 };
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, startDemo } = useAuth();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +39,10 @@ export function LoginPage() {
         {error && <Message tone="error">{error}</Message>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
       </form>
+      <div className="mt-8 space-y-2 border-t border-line pt-6 text-center">
+        <Button className="w-full" onClick={startDemo}>Essayer la démo</Button>
+        <p className="text-sm text-muted">Sans compte, avec des données fictives. Rien n’est envoyé au serveur.</p>
+      </div>
     </main>
   );
 }

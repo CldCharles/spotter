@@ -1,4 +1,4 @@
-import type { PerformedSet, Workout } from './schemas.js';
+import type { LastPerformance, PerformedSet, Workout } from './schemas.js';
 
 // Statistics computed from finished workouts and body measurements. Pure functions: the same
 // input always gives the same output, which makes them simple to test.
@@ -101,4 +101,16 @@ export function ageOn(birthDate: string, today = new Date()): number {
   const [year, month, day] = birthDate.split('-').map(Number) as [number, number, number];
   const hadBirthday = today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
   return today.getFullYear() - year - (hadBirthday ? 0 : 1);
+}
+
+/** For each exercise, the sets done the last time it was trained (workouts in any order). */
+export function lastPerformances(workouts: Workout[]): Record<string, LastPerformance> {
+  const result: Record<string, LastPerformance> = {};
+  const newestFirst = [...workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+  for (const workout of newestFirst) {
+    for (const { plan, sets } of workout.exercises) {
+      if (!result[plan.exerciseId] && sets.length > 0) result[plan.exerciseId] = { date: workout.finishedAt, sets };
+    }
+  }
+  return result;
 }

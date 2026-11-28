@@ -1,5 +1,6 @@
 import type { Db } from '../database.js';
 import type { LastPerformance, Program, ProgramInput, Workout, WorkoutInput } from '../../shared/schemas.js';
+import { lastPerformances } from '../../shared/stats.js';
 
 // Programs and workouts are stored as rows whose exercise list is a JSON column: they are
 // always read and written whole, so splitting them into more tables would add no value.
@@ -82,16 +83,7 @@ export function createTrainingRepository(db: Db) {
 
     /** For each exercise, the sets done the last time it was trained. */
     lastPerformances(): Record<string, LastPerformance> {
-      const result: Record<string, LastPerformance> = {};
-      // Most recent first: the first workout seen for an exercise is its latest one.
-      for (const workout of listWorkouts(200)) {
-        for (const { plan, sets } of workout.exercises) {
-          if (!result[plan.exerciseId] && sets.length > 0) {
-            result[plan.exerciseId] = { date: workout.finishedAt, sets };
-          }
-        }
-      }
-      return result;
+      return lastPerformances(listWorkouts(200));
     },
   };
 }

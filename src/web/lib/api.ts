@@ -2,9 +2,12 @@ import type {
   BodyData, BodyProfile, LastPerformance, Measurement, MeasurementInput, Program, ProgramInput, Workout, WorkoutInput,
 } from '../../shared/schemas';
 
-// Thin client for the Spotter API. Every call sends the session cookie automatically
-// (same origin) and turns a non-2xx response into an ApiError carrying the server code.
-// A weak signal in the gym must not freeze the app: every call gives up after 8 seconds.
+// Client for the Spotter API. Every call sends the session cookie automatically (same origin)
+// and turns a non-2xx response into an ApiError carrying the server code. A weak signal in the
+// gym must not freeze the app: every call gives up after 8 seconds.
+//
+// Screens use `api`, which forwards each call to the real server, or to the in-browser demo
+// (src/web/demo) for guests: in demo mode, nothing ever reaches the server.
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly code: string) {
@@ -38,7 +41,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return response.status === 204 ? (undefined as T) : response.json();
 }
 
-export const api = {
+const httpApi = {
   me: () => request<{ username: string }>('GET', '/auth/me'),
   login: (username: string, password: string) => request<void>('POST', '/auth/login', { username, password }),
   logout: () => request<void>('POST', '/auth/logout'),
@@ -57,3 +60,16 @@ export const api = {
   saveMeasurement: (id: string, measurement: MeasurementInput) => request<Measurement>('PUT', `/body/measurements/${id}`, measurement),
   deleteMeasurement: (id: string) => request<void>('DELETE', `/body/measurements/${id}`),
 };
+
+export type Api = typeof httpApi;
+
+let current: Api = httpApi;
+
+/** Sends every call to the demo instead of the server (null: back to the server). */
+export function setDemoApi(demo: Api | null) {
+  current = demo ?? httpApi;
+}
+
+export const api: Api = new Proxy(httpApi, {
+  get: (_target, key) => current[key as keyof Api],
+});

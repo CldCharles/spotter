@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { ChartColumn, Dumbbell, House, PersonStanding, Timer } from 'lucide-react';
 import { useWorkout } from '../workout/WorkoutContext';
+import { DemoBanner } from '../demo/DemoBanner';
 
 // Screen frame: content on top, tab bar at the bottom within thumb reach.
 // The "Séance" tab appears only while a workout is in progress.
@@ -17,6 +18,7 @@ export function AppShell() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
+      <DemoBanner />
       <main className="flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-40">
         <Outlet />
       </main>
