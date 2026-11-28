@@ -8,6 +8,10 @@ la charge et les répétitions de la prochaine fois.
 - **Séance** : un seul écran vertical. L’exercice en cours est ouvert, une touche valide la série
   et lance le repos. La charge et les répétitions de la dernière fois sont affichées.
 - **Progression** : suggestion par « double progression » (voir plus bas).
+- **Calendrier** en page d’accueil : jours d’entraînement du mois, détail des séances d’un jour.
+- **Stats** : séances par semaine, courbe de progression par exercice (1RM estimé), records.
+- **Corps** : taille et date de naissance, mesures datées (poids, masse grasse, tour de taille),
+  IMC et courbe du poids.
 - **Minuteur de repos** : bip et vibration (Android) à la fin. L’écran reste allumé pendant la
   séance ; si le téléphone se verrouille quand même, le temps restant est juste au retour.
 - **Hors ligne** : la séance en cours est gardée sur le téléphone. Une séance terminée sans réseau
@@ -22,16 +26,20 @@ src/
     catalog.ts       Exercices de la salle (machines Gymbox Sinchon 1)
     schemas.ts       Schémas Zod : la forme des données, validée par le serveur
     progression.ts   Règle de progression (fonction pure)
+    stats.ts         Statistiques : 1RM estimé, records, séances par semaine, IMC, âge
   server/      API Express + SQLite
     auth/            Compte unique, sessions, protection CSRF
     training/        Programmes et séances (repository + routes)
+    body/            Profil et mesures corporelles
     app.ts           Assemblage : sécurité, routes, fichiers de l’app
   web/         App React
     auth/            AuthContext : qui est connecté
     workout/         WorkoutContext (séance en cours) et RestTimerContext (repos)
     programs/        Liste et éditeur de programmes
-    history/         Séances terminées
-    home/            Accueil
+    calendar/        Calendrier des séances et détail d’un jour
+    stats/           Statistiques
+    body/            Profil et mesures corporelles
+    home/            Accueil : calendrier et lancement d’une séance
     components/      Composants d’interface partagés
 ```
 
@@ -43,7 +51,7 @@ L’état partagé passe par trois contextes React, chacun avec une seule respon
 | `WorkoutContext` | La séance en cours (reducer pur dans `activeWorkout.ts`), sauvegardée sur le téléphone après chaque série, et la file d’envoi des séances terminées. |
 | `RestTimerContext` | Le repos entre deux séries. Il garde l’heure de fin, pas un compte à rebours, donc reste juste après un verrouillage ou un rechargement. Deux contextes : les actions (stables) et l’heure de fin, pour que seule la barre du minuteur se redessine chaque seconde. |
 
-Le reste (programmes, historique) est chargé par chaque écran avec `useResource`. Les programmes
+Le reste (programmes, séances, mesures) est chargé par chaque écran avec `useResource`. Les programmes
 sont aussi gardés sur le téléphone, pour lancer une séance sans réseau.
 
 ### Progression

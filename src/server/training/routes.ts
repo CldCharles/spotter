@@ -24,7 +24,7 @@ export function trainingRoutes(repository: TrainingRepository) {
   });
 
   router.get('/workouts', (_request, response) => {
-    response.json(repository.listWorkouts(100));
+    response.json(repository.listWorkouts(1000));
   });
 
   router.get('/workouts/last-performances', (_request, response) => {

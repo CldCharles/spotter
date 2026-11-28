@@ -9,10 +9,12 @@ import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
 import { countExercises } from '../lib/format';
 import { useResource } from '../lib/useResource';
+import { api } from '../lib/api';
+import { TrainingCalendar } from '../calendar/TrainingCalendar';
 import { loadPrograms } from '../programs/loadPrograms';
 import { useWorkout } from '../workout/WorkoutContext';
 
-// Starting point: resume the workout in progress, or start one of the programs.
+// Starting point: the training calendar, then resume the workout in progress or start one.
 
 export function HomePage() {
   const { workout, pendingCount, sync } = useWorkout();
@@ -33,17 +35,33 @@ export function HomePage() {
         </button>
       )}
 
-      {workout ? (
-        <section className="space-y-3 rounded-2xl bg-surface p-4">
+      {workout && (
+        <section className="mb-6 space-y-3 rounded-2xl bg-surface p-4">
           <p className="text-sm text-muted">Séance en cours</p>
           <h2 className="text-xl font-semibold">{workout.programName}</h2>
           <Link to="/seance" className={buttonClass('primary', 'w-full')}><Play size={20} /> Reprendre</Link>
         </section>
-      ) : (
-        <ProgramLauncher />
       )}
+
+      <WorkoutCalendar />
+
+      {!workout && <ProgramLauncher />}
     </>
   );
+}
+
+function WorkoutCalendar() {
+  const { resource, reload } = useResource(api.workouts);
+
+  async function remove(id: string) {
+    if (!window.confirm('Supprimer cette séance de l’historique ?')) return;
+    await api.deleteWorkout(id).catch(() => undefined);
+    await reload();
+  }
+
+  if (resource.status === 'loading') return <Message>Chargement…</Message>;
+  if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
+  return <TrainingCalendar workouts={resource.data} onDelete={remove} />;
 }
 
 function ProgramLauncher() {
@@ -62,7 +80,7 @@ function ProgramLauncher() {
   if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
   if (resource.data.length === 0) {
     return (
-      <div className="space-y-3">
+      <div className="mt-6 space-y-3">
         <Message>Crée un programme pour lancer ta première séance.</Message>
         <Link to="/programmes/nouveau" className={buttonClass('primary', 'w-full')}>Créer un programme</Link>
       </div>
@@ -70,7 +88,7 @@ function ProgramLauncher() {
   }
 
   return (
-    <section className="space-y-2">
+    <section className="mt-6 space-y-2">
       <h2 className="text-sm text-muted">Démarrer une séance</h2>
       <ul className="space-y-2">
         {resource.data.map(program => (

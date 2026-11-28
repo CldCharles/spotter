@@ -35,6 +35,18 @@ export const workoutInputSchema = z.object({
   }).strict()).min(1).max(20),
 }).strict();
 
+export const bodyProfileSchema = z.object({
+  heightCm: z.number().min(100).max(250).nullable(),
+  birthDate: z.iso.date().nullable(),
+}).strict();
+
+export const measurementInputSchema = z.object({
+  date: z.iso.date(),
+  weightKg: z.number().min(20).max(300),
+  bodyFatPercent: z.number().min(2).max(70).nullable(),
+  waistCm: z.number().min(30).max(250).nullable(),
+}).strict();
+
 export const loginSchema = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(256),
@@ -44,6 +56,8 @@ export type PlannedExercise = z.infer<typeof plannedExerciseSchema>;
 export type ProgramInput = z.infer<typeof programInputSchema>;
 export type PerformedSet = z.infer<typeof performedSetSchema>;
 export type WorkoutInput = z.infer<typeof workoutInputSchema>;
+export type BodyProfile = z.infer<typeof bodyProfileSchema>;
+export type MeasurementInput = z.infer<typeof measurementInputSchema>;
 
 export interface Program extends ProgramInput {
   id: string;
@@ -58,4 +72,14 @@ export interface Workout extends WorkoutInput {
 export interface LastPerformance {
   date: string;
   sets: PerformedSet[];
+}
+
+export interface Measurement extends MeasurementInput {
+  id: string;
+}
+
+export interface BodyData {
+  profile: BodyProfile;
+  /** Most recent first. */
+  measurements: Measurement[];
 }

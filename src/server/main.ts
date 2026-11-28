@@ -5,6 +5,7 @@ import { createAuthService } from './auth/service.js';
 import { loadConfig } from './config.js';
 import { openDatabase } from './database.js';
 import { createTrainingRepository } from './training/repository.js';
+import { createBodyRepository } from './body/repository.js';
 
 const config = loadConfig();
 const db = openDatabase(config.databasePath);
@@ -15,6 +16,7 @@ const app = createApp({
   config,
   auth,
   training: createTrainingRepository(db),
+  body: createBodyRepository(db),
   webDirectory: config.production && existsSync(webDirectory) ? webDirectory : undefined,
 });
 

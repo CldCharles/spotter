@@ -1,4 +1,6 @@
-import type { LastPerformance, Program, ProgramInput, Workout, WorkoutInput } from '../../shared/schemas';
+import type {
+  BodyData, BodyProfile, LastPerformance, Measurement, MeasurementInput, Program, ProgramInput, Workout, WorkoutInput,
+} from '../../shared/schemas';
 
 // Thin client for the Spotter API. Every call sends the session cookie automatically
 // (same origin) and turns a non-2xx response into an ApiError carrying the server code.
@@ -49,4 +51,9 @@ export const api = {
   lastPerformances: () => request<Record<string, LastPerformance>>('GET', '/workouts/last-performances'),
   saveWorkout: (id: string, workout: WorkoutInput) => request<Workout>('PUT', `/workouts/${id}`, workout),
   deleteWorkout: (id: string) => request<void>('DELETE', `/workouts/${id}`),
+
+  body: () => request<BodyData>('GET', '/body'),
+  saveProfile: (profile: BodyProfile) => request<BodyProfile>('PUT', '/body/profile', profile),
+  saveMeasurement: (id: string, measurement: MeasurementInput) => request<Measurement>('PUT', `/body/measurements/${id}`, measurement),
+  deleteMeasurement: (id: string) => request<void>('DELETE', `/body/measurements/${id}`),
 };

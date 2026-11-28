@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
-import { Dumbbell, History, House, Timer } from 'lucide-react';
+import { ChartColumn, Dumbbell, House, PersonStanding, Timer } from 'lucide-react';
 import { useWorkout } from '../workout/WorkoutContext';
 
 // Screen frame: content on top, tab bar at the bottom within thumb reach.
@@ -11,7 +11,8 @@ export function AppShell() {
     { to: '/', label: 'Accueil', icon: House },
     ...(workout ? [{ to: '/seance', label: 'Séance', icon: Timer }] : []),
     { to: '/programmes', label: 'Programmes', icon: Dumbbell },
-    { to: '/historique', label: 'Historique', icon: History },
+    { to: '/stats', label: 'Stats', icon: ChartColumn },
+    { to: '/corps', label: 'Corps', icon: PersonStanding },
   ];
 
   return (

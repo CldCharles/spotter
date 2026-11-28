@@ -38,7 +38,7 @@ export function WorkoutPage() {
     const incomplete = !done && !window.confirm('Des séries ne sont pas validées. Terminer quand même ?');
     if (incomplete) return;
     rest.stop();
-    if (await finish()) navigate('/historique');
+    if (await finish()) navigate('/');
     else if (window.confirm('Aucune série validée. Abandonner la séance ?')) handleDiscard();
   }
 

@@ -1,4 +1,5 @@
 import { TrendingUp } from 'lucide-react';
+import { findExercise } from '../../shared/catalog';
 import type { SuggestionReason } from '../../shared/progression';
 import { formatSets, formatWeight } from '../lib/format';
 import type { ActiveExercise } from './activeWorkout';
@@ -16,7 +17,7 @@ export function LastTimeHint({ exercise }: { exercise: ActiveExercise }) {
 
   return (
     <div className="space-y-1 rounded-xl bg-raised p-3 text-sm">
-      <p className="text-muted">Dernière fois : <span className="text-text tabular-nums">{formatSets(last.sets)}</span></p>
+      <p className="text-muted">Dernière fois : <span className="text-text tabular-nums">{formatSets(last.sets, findExercise(exercise.plan.exerciseId)?.equipment === 'bodyweight')}</span></p>
       {suggestion && (
         <p className="flex items-start gap-2">
           <TrendingUp size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />

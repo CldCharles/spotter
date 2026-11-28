@@ -30,6 +30,19 @@ const MIGRATIONS = [
      exercises TEXT NOT NULL
    );
    CREATE INDEX workouts_by_date ON workouts (finished_at DESC);`,
+  `CREATE TABLE body_profile (
+     id INTEGER PRIMARY KEY CHECK (id = 1),
+     height_cm REAL,
+     birth_date TEXT
+   );
+   CREATE TABLE body_measurements (
+     id TEXT PRIMARY KEY,
+     date TEXT NOT NULL,
+     weight_kg REAL NOT NULL,
+     body_fat_percent REAL,
+     waist_cm REAL
+   );
+   CREATE INDEX body_measurements_by_date ON body_measurements (date DESC);`,
 ];
 
 export function openDatabase(path: string): Db {

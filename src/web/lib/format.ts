@@ -23,12 +23,15 @@ export function formatDuration(seconds: number) {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }
 
+/** Load of a set: "62,5 kg", or "PDC" (poids du corps) for bodyweight work without extra load. */
+export const formatLoad = (kg: number, bodyweight: boolean) => (bodyweight && kg === 0 ? 'PDC' : formatWeight(kg));
+
 /** [60×8, 60×8, 60×7] → "60 kg · 8, 8, 7". Sets at different loads are listed one by one. */
-export function formatSets(sets: PerformedSet[]) {
+export function formatSets(sets: PerformedSet[], bodyweight = false) {
   if (sets.length === 0) return '—';
   const weights = new Set(sets.map(set => set.weight));
-  if (weights.size === 1) return `${formatWeight(sets[0]!.weight)} · ${sets.map(set => set.reps).join(', ')}`;
-  return sets.map(set => `${formatWeight(set.weight)} × ${set.reps}`).join(', ');
+  if (weights.size === 1) return `${formatLoad(sets[0]!.weight, bodyweight)} · ${sets.map(set => set.reps).join(', ')}`;
+  return sets.map(set => `${formatLoad(set.weight, bodyweight)} × ${set.reps}`).join(', ');
 }
 
 /** 1 → "1 exercice", 6 → "6 exercices". */

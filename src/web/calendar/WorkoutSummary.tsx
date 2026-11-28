@@ -9,7 +9,7 @@ export function WorkoutSummary({ workout }: { workout: Workout }) {
       {workout.exercises.map(({ plan, sets }, index) => (
         <li key={index} className="flex gap-3">
           <span className="min-w-0 flex-1 truncate text-muted">{findExercise(plan.exerciseId)?.name ?? plan.exerciseId}</span>
-          <span className="shrink-0 tabular-nums">{formatSets(sets)}</span>
+          <span className="shrink-0 tabular-nums">{formatSets(sets, findExercise(plan.exerciseId)?.equipment === 'bodyweight')}</span>
         </li>
       ))}
     </ul>

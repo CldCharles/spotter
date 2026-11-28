@@ -5,6 +5,7 @@ import { createAuthService } from '../src/server/auth/service';
 import type { Config } from '../src/server/config';
 import { openDatabase } from '../src/server/database';
 import { createTrainingRepository } from '../src/server/training/repository';
+import { createBodyRepository } from '../src/server/body/repository';
 
 const ORIGIN = 'https://gym.example.com';
 const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN };
@@ -24,7 +25,7 @@ async function setup() {
   const db = openDatabase(':memory:');
   const auth = createAuthService(db);
   await auth.setUser('charles', 'un-mot-de-passe-solide');
-  const app = createApp({ config, auth, training: createTrainingRepository(db) });
+  const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db) });
   const agent = request.agent(app);
   await agent.post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: 'un-mot-de-passe-solide' }).expect(204);
   return { app, agent };
@@ -90,6 +91,20 @@ describe('API', () => {
     await ctx.agent.put(`/api/workouts/${WORKOUT_ID}`).set('Origin', ORIGIN).send(workout).expect(200);
     const { body } = await ctx.agent.get('/api/workouts/last-performances').expect(200);
     expect(body['hs-iso-row']).toEqual({ date: workout.finishedAt, sets: workout.exercises[0]!.sets });
+  });
+
+  it('saves the body profile and measurements, most recent first', async () => {
+    await ctx.agent.put('/api/body/profile').set('Origin', ORIGIN).send({ heightCm: 178, birthDate: '1996-03-14' }).expect(200);
+    const first = '1c4a1e2b-3d4f-4a5b-8c6d-7e8f9a0b1c2d';
+    const second = '2c4a1e2b-3d4f-4a5b-8c6d-7e8f9a0b1c2d';
+    await ctx.agent.put(`/api/body/measurements/${first}`).set('Origin', ORIGIN).send({ date: '2026-11-01', weightKg: 75.4, bodyFatPercent: null, waistCm: null }).expect(200);
+    await ctx.agent.put(`/api/body/measurements/${second}`).set('Origin', ORIGIN).send({ date: '2026-11-28', weightKg: 76.1, bodyFatPercent: 14.5, waistCm: 80 }).expect(200);
+    const { body } = await ctx.agent.get('/api/body').expect(200);
+    expect(body.profile).toEqual({ heightCm: 178, birthDate: '1996-03-14' });
+    expect(body.measurements.map((m: { id: string }) => m.id)).toEqual([second, first]);
+
+    await ctx.agent.put(`/api/body/measurements/${first}`).set('Origin', ORIGIN).send({ date: 'hier', weightKg: 75, bodyFatPercent: null, waistCm: null }).expect(400);
+    await ctx.agent.delete(`/api/body/measurements/${first}`).set('Origin', ORIGIN).expect(204);
   });
 
   it('signs out and forgets the session', async () => {

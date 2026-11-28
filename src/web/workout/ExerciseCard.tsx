@@ -33,7 +33,7 @@ export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet,
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{info?.name ?? plan.exerciseId}</span>
           <span className="block truncate text-sm text-muted">
-            {doneSets.length > 0 ? formatSets(doneSets) : `${target} · repos ${formatDuration(plan.restSeconds)}`}
+            {doneSets.length > 0 ? formatSets(doneSets, info?.equipment === 'bodyweight') : `${target} · repos ${formatDuration(plan.restSeconds)}`}
           </span>
         </span>
         <span className="text-sm tabular-nums text-muted">{doneSets.length}/{sets.length}</span>
