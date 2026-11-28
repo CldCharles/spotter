@@ -7,19 +7,23 @@ interface StepperProps {
   step: number;
   min?: number;
   max?: number;
+  /** Whole numbers only (reps, sets): numeric keypad, no decimals. */
+  integer?: boolean;
   onChange: (value: number) => void;
 }
 
 /** A number with large − and + buttons, usable with one thumb. The number can also be typed. */
-export function Stepper({ label, value, step, min = 0, max = 999, onChange }: StepperProps) {
-  const clamp = (next: number) => Math.min(max, Math.max(min, Math.round(next * 100) / 100));
-  // While typing, keep the raw text ("62," is not a number yet) and apply it when leaving the field.
+export function Stepper({ label, value, step, min = 0, max = 999, integer = false, onChange }: StepperProps) {
+  const precision = integer ? 1 : 100;
+  const clamp = (next: number) => Math.min(max, Math.max(min, Math.round(next * precision) / precision));
+  // The raw text is kept while typing ("62," is not a number yet). Every valid value is applied
+  // at once: on iPhone, tapping a button does not always leave the field first.
   const [draft, setDraft] = useState<string | null>(null);
 
-  function commit() {
-    const typed = Number(draft?.replace(',', '.'));
-    if (draft !== null && draft.trim() !== '' && Number.isFinite(typed)) onChange(clamp(typed));
-    setDraft(null);
+  function type(text: string) {
+    setDraft(text);
+    const typed = Number(text.replace(',', '.'));
+    if (text.trim() !== '' && Number.isFinite(typed)) onChange(clamp(typed));
   }
 
   return (
@@ -31,11 +35,11 @@ export function Stepper({ label, value, step, min = 0, max = 999, onChange }: St
         <span className="sr-only">{label}</span>
         <input
           type="text"
-          inputMode="decimal"
+          inputMode={integer ? 'numeric' : 'decimal'}
           value={draft ?? String(value).replace('.', ',')}
           onFocus={event => event.target.select()}
-          onChange={event => setDraft(event.target.value)}
-          onBlur={commit}
+          onChange={event => type(event.target.value)}
+          onBlur={() => setDraft(null)}
           onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
           className="w-full bg-transparent text-center text-xl font-semibold tabular-nums outline-none"
         />

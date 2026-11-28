@@ -56,7 +56,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       if (!input) return false;
       addToOutbox({ id: workout.id, workout: input });
       dispatch({ type: 'end' });
-      await sync();
+      void sync(); // in the background: the workout is already safe in the outbox
       return true;
     },
     discard: () => dispatch({ type: 'end' }),

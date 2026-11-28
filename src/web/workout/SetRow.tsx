@@ -52,7 +52,7 @@ export function SetRow({ number, set, state, equipment, restSeconds, onChange, o
           <Stepper label="Charge en kilos" value={set.weight} step={LOAD_STEP[equipment] || 1} max={500} onChange={weight => onChange({ weight })} />
         </Field>
         <Field label="Répétitions">
-          <Stepper label="Répétitions" value={set.reps} step={1} max={100} onChange={reps => onChange({ reps })} />
+          <Stepper label="Répétitions" value={set.reps} step={1} max={100} integer onChange={reps => onChange({ reps })} />
         </Field>
       </div>
       <button type="button" onClick={onComplete} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-accent text-lg font-semibold text-accent-ink active:brightness-90">

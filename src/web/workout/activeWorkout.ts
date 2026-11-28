@@ -2,6 +2,9 @@ import { findExercise, LOAD_STEP } from '../../shared/catalog';
 import { suggestNext, type Suggestion } from '../../shared/progression';
 import type { LastPerformance, PlannedExercise, Program, WorkoutInput } from '../../shared/schemas';
 
+/** Same limit as the server schema. */
+export const MAX_SETS = 20;
+
 // The workout in progress, as a pure reducer: easy to test, and easy to save to the phone
 // after every change so that closing the app or losing the signal never loses a set.
 
@@ -83,6 +86,7 @@ function updateExercise(exercise: ActiveExercise, action: Exclude<WorkoutAction,
       sets[action.set] = { ...sets[action.set]!, done: false };
       break;
     case 'add-set': {
+      if (sets.length >= MAX_SETS) break;
       const model = sets.at(-1) ?? { weight: 0, reps: exercise.plan.repsMax, done: false };
       sets.push({ ...model, done: false });
       break;

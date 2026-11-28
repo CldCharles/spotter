@@ -7,8 +7,10 @@ import { hashPassword, verifyPassword } from './password.js';
 // database keeps only its SHA-256 hash, so a database leak does not leak usable sessions.
 
 export const SESSION_DAYS = 90;
-const MAX_FAILURES = 10;
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+/** Failed logins allowed per 15 minutes, from one address and from everywhere together. */
+const MAX_FAILURES_PER_CLIENT = 10;
+const MAX_FAILURES_TOTAL = 50;
 
 export class AuthError extends Error {
   constructor(readonly code: 'INVALID_CREDENTIALS' | 'RATE_LIMITED', readonly status: number) {
@@ -24,12 +26,37 @@ interface UserRow {
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export function createAuthService(db: Db, now = () => Date.now()) {
-  const failures = new Map<string, number[]>();
+  const failures = new Map<string, number[]>(); // client address → times of failed attempts
+  let queue: Promise<unknown> = Promise.resolve();
 
   function recentFailures(client: string) {
-    const recent = (failures.get(client) ?? []).filter(time => now() - time < FAILURE_WINDOW_MS);
-    failures.set(client, recent);
-    return recent;
+    // Forget old failures, for every client, so the map cannot grow forever.
+    for (const [key, times] of failures) {
+      const recent = times.filter(time => now() - time < FAILURE_WINDOW_MS);
+      if (recent.length > 0) failures.set(key, recent);
+      else failures.delete(key);
+    }
+    const all = [...failures.values()].flat();
+    return { client: failures.get(client)?.length ?? 0, total: all.length };
+  }
+
+  async function attemptLogin(username: string, password: string, client: string): Promise<string> {
+    const count = recentFailures(client);
+    if (count.client >= MAX_FAILURES_PER_CLIENT || count.total >= MAX_FAILURES_TOTAL) throw new AuthError('RATE_LIMITED', 429);
+    // Count the attempt as failed until proven otherwise.
+    failures.set(client, [...(failures.get(client) ?? []), now()]);
+
+    const user = db.prepare('SELECT username, password_hash FROM user').get() as UserRow | undefined;
+    // The password is checked even for a wrong username, so both cases take the same time.
+    const passwordOk = await verifyPassword(password, user?.password_hash ?? 'scrypt-v1:0:00');
+    if (!user || user.username !== username || !passwordOk) throw new AuthError('INVALID_CREDENTIALS', 401);
+
+    failures.delete(client);
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
+    db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
+    db.prepare('INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)').run(hashToken(token), expiresAt);
+    return token;
   }
 
   return {
@@ -46,22 +73,15 @@ export function createAuthService(db: Db, now = () => Date.now()) {
       })();
     },
 
-    /** Returns a new session token, or throws AuthError. */
-    async login(username: string, password: string, client: string): Promise<string> {
-      if (recentFailures(client).length >= MAX_FAILURES) throw new AuthError('RATE_LIMITED', 429);
-      const user = db.prepare('SELECT username, password_hash FROM user').get() as UserRow | undefined;
-      // The password is checked even for a wrong username, so both cases take the same time.
-      const passwordOk = await verifyPassword(password, user?.password_hash ?? 'scrypt-v1:0:00');
-      if (!user || user.username !== username || !passwordOk) {
-        recentFailures(client).push(now());
-        throw new AuthError('INVALID_CREDENTIALS', 401);
-      }
-      failures.delete(client);
-      const token = randomBytes(32).toString('base64url');
-      const expiresAt = now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
-      db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
-      db.prepare('INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)').run(hashToken(token), expiresAt);
-      return token;
+    /**
+     * Returns a new session token, or throws AuthError. Logins are checked one at a time:
+     * each check uses 32 MB of memory (scrypt), so a flood of requests waits in line instead
+     * of exhausting the server, and cannot slip past the failure limit.
+     */
+    login(username: string, password: string, client: string): Promise<string> {
+      const result = queue.then(() => attemptLogin(username, password, client));
+      queue = result.catch(() => undefined);
+      return result;
     },
 
     /** The username behind a session token, or null if the token is unknown or expired. */

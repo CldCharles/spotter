@@ -41,9 +41,10 @@ L’état partagé passe par trois contextes React, chacun avec une seule respon
 | --- | --- |
 | `AuthContext` | Demande au serveur qui est connecté ; connexion et déconnexion. |
 | `WorkoutContext` | La séance en cours (reducer pur dans `activeWorkout.ts`), sauvegardée sur le téléphone après chaque série, et la file d’envoi des séances terminées. |
-| `RestTimerContext` | Le repos entre deux séries. Il garde l’heure de fin, pas un compte à rebours, donc reste juste après un verrouillage ou un rechargement. |
+| `RestTimerContext` | Le repos entre deux séries. Il garde l’heure de fin, pas un compte à rebours, donc reste juste après un verrouillage ou un rechargement. Deux contextes : les actions (stables) et l’heure de fin, pour que seule la barre du minuteur se redessine chaque seconde. |
 
-Le reste (programmes, historique) est chargé par chaque écran avec `useResource`.
+Le reste (programmes, historique) est chargé par chaque écran avec `useResource`. Les programmes
+sont aussi gardés sur le téléphone, pour lancer une séance sans réseau.
 
 ### Progression
 
@@ -63,7 +64,8 @@ Les séries d’échauffement, plus légères, sont ignorées.
 - Session dans un cookie `HttpOnly`, `Secure`, `SameSite=Strict`. La base ne garde que
   l’empreinte SHA-256 du jeton.
 - Écritures refusées si l’en-tête `Origin` n’est pas celui du site (CSRF).
-- 10 échecs de connexion en 15 minutes : blocage temporaire.
+- Connexions vérifiées une par une (scrypt utilise 32 Mo) ; 10 échecs en 15 minutes par adresse,
+  50 au total : blocage temporaire.
 - Toute écriture est validée par les schémas Zod (champs inconnus refusés, exercices du catalogue
   uniquement).
 - En-têtes de sécurité (CSP stricte, HSTS) avec Helmet.
@@ -90,6 +92,10 @@ propre base et une limite de mémoire. Caddy sert `https://gym.joglapv.com` vers
 - Première installation : `sudo bash deploy/setup.sh gym.joglapv.com`
 - Mise à jour : `sudo bash /opt/spotter/app/deploy/update.sh`
 - Sauvegarde quotidienne de la base dans `/var/backups/spotter` (14 jours).
+- Prérequis installés par le portfolio : Node.js 22, Caddy, `sqlite3` (sauvegardes) et le
+  Caddyfile qui importe `/etc/caddy/sites/*.caddy`.
+- Pendant une mise à jour (quelques secondes de compilation), une page ouverte dans un
+  navigateur peut échouer ; l’app installée sur le téléphone n’est pas touchée, elle est en cache.
 
 ## Source des machines
 

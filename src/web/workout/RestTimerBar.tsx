@@ -1,9 +1,10 @@
 import { formatDuration } from '../lib/format';
-import { useRestTimer } from './RestTimerContext';
+import { useRestRemaining, useRestTimer } from './RestTimerContext';
 
 /** Sticks above the tab bar while a rest is running. */
 export function RestTimerBar() {
-  const { remaining, extend, stop } = useRestTimer();
+  const remaining = useRestRemaining();
+  const { extend, stop } = useRestTimer();
   if (remaining === null) return null;
 
   return (

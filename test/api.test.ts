@@ -49,6 +49,14 @@ describe('API', () => {
     expect((await attempt()).status).toBe(429);
   });
 
+  it('cannot be raced past the limit with parallel attempts', async () => {
+    const attempts = Array.from({ length: 15 }, () =>
+      request(ctx.app).post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: 'faux' }));
+    const statuses = (await Promise.all(attempts)).map(response => response.status);
+    expect(statuses.filter(status => status === 401)).toHaveLength(10);
+    expect(statuses.filter(status => status === 429)).toHaveLength(5);
+  });
+
   it('requires a session for training data', async () => {
     await request(ctx.app).get('/api/programs').expect(401);
   });

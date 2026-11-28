@@ -3,11 +3,11 @@ import { Plus } from 'lucide-react';
 import { buttonClass } from '../components/Button';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
-import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
+import { loadPrograms } from './loadPrograms';
 
 export function ProgramsPage() {
-  const { resource } = useResource(api.programs);
+  const { resource } = useResource(loadPrograms);
 
   return (
     <>

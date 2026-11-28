@@ -33,10 +33,10 @@ export function PlannedExerciseEditor({ plan, position, isFirst, isLast, onChang
         </div>
       </header>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Séries"><Stepper label="Séries" value={plan.sets} step={1} min={1} max={10} onChange={sets => onChange({ sets })} /></Field>
-        <Field label="Repos (s)"><Stepper label="Repos en secondes" value={plan.restSeconds} step={15} max={600} onChange={restSeconds => onChange({ restSeconds })} /></Field>
-        <Field label="Rép. min"><Stepper label="Répétitions minimum" value={plan.repsMin} step={1} min={1} max={50} onChange={repsMin => onChange({ repsMin, repsMax: Math.max(repsMin, plan.repsMax) })} /></Field>
-        <Field label="Rép. max"><Stepper label="Répétitions maximum" value={plan.repsMax} step={1} min={1} max={50} onChange={repsMax => onChange({ repsMax, repsMin: Math.min(repsMax, plan.repsMin) })} /></Field>
+        <Field label="Séries"><Stepper label="Séries" value={plan.sets} step={1} min={1} integer max={10} onChange={sets => onChange({ sets })} /></Field>
+        <Field label="Repos (s)"><Stepper label="Repos en secondes" value={plan.restSeconds} step={15} max={600} integer onChange={restSeconds => onChange({ restSeconds })} /></Field>
+        <Field label="Rép. min"><Stepper label="Répétitions minimum" value={plan.repsMin} step={1} min={1} integer max={50} onChange={repsMin => onChange({ repsMin, repsMax: Math.max(repsMin, plan.repsMax) })} /></Field>
+        <Field label="Rép. max"><Stepper label="Répétitions maximum" value={plan.repsMax} step={1} min={1} integer max={50} onChange={repsMax => onChange({ repsMax, repsMin: Math.min(repsMax, plan.repsMin) })} /></Field>
       </div>
     </section>
   );

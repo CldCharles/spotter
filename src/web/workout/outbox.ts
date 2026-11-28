@@ -7,6 +7,8 @@ import { readJson, writeJson } from '../lib/storage';
 // so a retry after a lost response cannot create a duplicate.
 
 const KEY = 'spotter.outbox';
+/** Workouts the server refused as invalid: kept aside rather than deleted, never lost. */
+const REJECTED_KEY = 'spotter.rejected';
 
 export interface PendingWorkout {
   id: string;
@@ -25,9 +27,9 @@ export async function flushOutbox(): Promise<number> {
     try {
       await api.saveWorkout(id, workout);
     } catch (error) {
-      // Rejected as invalid: retrying would never succeed, so drop it rather than block the queue.
-      if (error instanceof ApiError && error.status === 400) console.error('Séance refusée par le serveur', error.code);
-      else break; // offline or signed out: keep it for later
+      if (!(error instanceof ApiError && error.status === 400)) break; // offline or signed out: retry later
+      // Refused as invalid: retrying would never succeed, so set it aside instead of blocking the queue.
+      writeJson(REJECTED_KEY, [...readJson<PendingWorkout[]>(REJECTED_KEY, []), { id, workout }]);
     }
     writeJson(KEY, pendingWorkouts().filter(pending => pending.id !== id));
   }

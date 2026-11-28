@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { findExercise } from '../../shared/catalog';
 import { formatDuration, formatSets } from '../lib/format';
-import type { ActiveExercise, DraftSet } from './activeWorkout';
+import { MAX_SETS, type ActiveExercise, type DraftSet } from './activeWorkout';
 import { LastTimeHint } from './LastTimeHint';
 import { SetRow, type SetState } from './SetRow';
 
@@ -64,10 +64,10 @@ export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet,
         ))}
       </ol>
       <div className="flex justify-center gap-2">
-        <button type="button" onClick={onRemoveSet} className="flex min-h-12 items-center gap-1 px-3 text-sm text-muted" disabled={sets.length <= 1 || sets.at(-1)?.done}>
+        <button type="button" onClick={onRemoveSet} className="flex min-h-12 items-center gap-1 px-3 text-sm text-muted disabled:opacity-30" disabled={sets.length <= 1 || sets.at(-1)?.done}>
           <Minus size={16} /> Série
         </button>
-        <button type="button" onClick={onAddSet} className="flex min-h-12 items-center gap-1 px-3 text-sm text-muted">
+        <button type="button" onClick={onAddSet} disabled={sets.length >= MAX_SETS} className="flex min-h-12 items-center gap-1 px-3 text-sm text-muted disabled:opacity-30">
           <Plus size={16} /> Série
         </button>
       </div>

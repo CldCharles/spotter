@@ -3,66 +3,91 @@ import { readJson, writeJson } from '../lib/storage';
 
 // Rest between sets. The timer stores its end time rather than counting down, so it stays
 // right when the phone locks the screen or the app is reloaded.
+//
+// Two contexts: the actions never change, so the workout screen that only starts or stops
+// the rest does not re-render while it runs. Only the timer bar follows the seconds.
 
 const KEY = 'spotter.rest-ends-at';
 
-interface RestTimerValue {
-  /** Seconds left, or null when no rest is running. */
-  remaining: number | null;
+interface RestTimerActions {
   start: (seconds: number) => void;
   extend: (seconds: number) => void;
   stop: () => void;
 }
 
-const RestTimerContext = createContext<RestTimerValue | null>(null);
+const ActionsContext = createContext<RestTimerActions | null>(null);
+const EndsAtContext = createContext<number | null>(null);
 
 export function RestTimerProvider({ children }: { children: ReactNode }) {
-  const [endsAt, setEndsAt] = useState<number | null>(() => readJson<number | null>(KEY, null));
-  const [now, setNow] = useState(() => Date.now());
+  // A rest that ended while the app was closed is simply over: no late alert.
+  const [endsAt, setEndsAt] = useState<number | null>(() => {
+    const saved = readJson<number | null>(KEY, null);
+    return saved !== null && saved > Date.now() ? saved : null;
+  });
   const audio = useRef<AudioContext | null>(null);
 
   useEffect(() => writeJson(KEY, endsAt), [endsAt]);
 
   useEffect(() => {
     if (endsAt === null) return;
-    const tick = () => {
-      setNow(Date.now());
-      if (Date.now() >= endsAt) {
-        signalEnd(audio.current);
-        setEndsAt(null);
-      }
-    };
-    tick();
-    const interval = setInterval(tick, 250);
-    return () => clearInterval(interval);
+    const timeout = setTimeout(() => {
+      signalEnd(audio.current);
+      setEndsAt(null);
+    }, endsAt - Date.now());
+    return () => clearTimeout(timeout);
   }, [endsAt]);
 
-  const value = useMemo<RestTimerValue>(() => ({
-    remaining: endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000)),
+  const actions = useMemo<RestTimerActions>(() => ({
     start: seconds => {
-      // Browsers only allow sound after a tap: create the audio context now, during the tap.
-      audio.current ??= new AudioContext();
-      void audio.current.resume();
-      setNow(Date.now());
+      prepareSound(audio);
       setEndsAt(seconds > 0 ? Date.now() + seconds * 1000 : null);
     },
     extend: seconds => setEndsAt(current => (current === null ? null : current + seconds * 1000)),
     stop: () => setEndsAt(null),
-  }), [endsAt, now]);
+  }), []);
 
-  return <RestTimerContext value={value}>{children}</RestTimerContext>;
+  return (
+    <ActionsContext value={actions}>
+      <EndsAtContext value={endsAt}>{children}</EndsAtContext>
+    </ActionsContext>
+  );
 }
 
 export function useRestTimer() {
-  const context = use(RestTimerContext);
-  if (!context) throw new Error('useRestTimer doit être utilisé dans <RestTimerProvider>.');
-  return context;
+  const actions = use(ActionsContext);
+  if (!actions) throw new Error('useRestTimer doit être utilisé dans <RestTimerProvider>.');
+  return actions;
 }
 
-/** Vibrates (Android) and plays two short beeps. iPhones do not support vibration on the web. */
+/** Seconds left in the current rest, updated four times a second; null when there is none. */
+export function useRestRemaining() {
+  const endsAt = use(EndsAtContext);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (endsAt === null) return;
+    setNow(Date.now());
+    const interval = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(interval);
+  }, [endsAt]);
+
+  return endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
+}
+
+/** Browsers only allow sound after a tap: set it up during the tap that starts the rest. */
+function prepareSound(audio: { current: AudioContext | null }) {
+  // Safari 17+: play even when the iPhone is on silent (the web cannot vibrate on iPhone).
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = 'playback';
+  audio.current ??= new AudioContext();
+  void audio.current.resume();
+}
+
+/** Vibrates (Android) and plays two short beeps. */
 function signalEnd(audio: AudioContext | null) {
   navigator.vibrate?.([200, 100, 200]);
   if (!audio) return;
+  void audio.resume(); // suspended when the app went to the background
   [0, 0.25].forEach(delay => {
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();

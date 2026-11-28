@@ -2,6 +2,7 @@ import type { LastPerformance, Program, ProgramInput, Workout, WorkoutInput } fr
 
 // Thin client for the Spotter API. Every call sends the session cookie automatically
 // (same origin) and turns a non-2xx response into an ApiError carrying the server code.
+// A weak signal in the gym must not freeze the app: every call gives up after 8 seconds.
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly code: string) {
@@ -14,6 +15,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));

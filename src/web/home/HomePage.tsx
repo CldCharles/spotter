@@ -6,8 +6,8 @@ import { useAuth } from '../auth/AuthContext';
 import { Button, buttonClass } from '../components/Button';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
-import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
+import { loadPrograms } from '../programs/loadPrograms';
 import { useWorkout } from '../workout/WorkoutContext';
 
 // Starting point: resume the workout in progress, or start one of the programs.
@@ -45,7 +45,7 @@ export function HomePage() {
 }
 
 function ProgramLauncher() {
-  const { resource } = useResource(api.programs);
+  const { resource } = useResource(loadPrograms);
   const { start } = useWorkout();
   const navigate = useNavigate();
   const [starting, setStarting] = useState<string | null>(null);
@@ -57,7 +57,7 @@ function ProgramLauncher() {
   }
 
   if (resource.status === 'loading') return <Message>Chargement…</Message>;
-  if (resource.status === 'error') return <Message tone="error">Programmes indisponibles hors connexion.</Message>;
+  if (resource.status === 'error') return <Message tone="error">Programmes indisponibles : vérifie la connexion.</Message>;
   if (resource.data.length === 0) {
     return (
       <div className="space-y-3">
