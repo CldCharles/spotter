@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { findExercise } from '../../shared/catalog';
+import { MachineImage } from '../components/MachineImage';
 import { formatDuration, formatSets } from '../lib/format';
 import { MAX_SETS, type ActiveExercise, type DraftSet } from './activeWorkout';
 import { LastTimeHint } from './LastTimeHint';
@@ -42,9 +43,12 @@ export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet,
 
   return (
     <section className="space-y-3 rounded-2xl bg-surface p-4 ring-1 ring-accent/40" aria-label={info?.name}>
-      <header>
-        <h2 className="text-lg font-semibold">{info?.name ?? plan.exerciseId}</h2>
-        <p className="text-sm text-muted">{[info?.machine, `${target} · repos ${formatDuration(plan.restSeconds)}`].filter(Boolean).join(' · ')}</p>
+      <header className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold">{info?.name ?? plan.exerciseId}</h2>
+          <p className="text-sm text-muted">{[info?.machine, `${target} · repos ${formatDuration(plan.restSeconds)}`].filter(Boolean).join(' · ')}</p>
+        </div>
+        <MachineImage exerciseId={plan.exerciseId} size="size-20" />
       </header>
       <LastTimeHint exercise={exercise} />
       <ol className="space-y-1">

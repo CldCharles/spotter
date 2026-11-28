@@ -57,6 +57,11 @@ describe('API', () => {
     expect(statuses.filter(status => status === 429)).toHaveLength(5);
   });
 
+  it('allows machine photos from Gymbox only', async () => {
+    const { headers } = await request(ctx.app).get('/api/health');
+    expect(headers['content-security-policy']).toMatch(/img-src 'self' data: https:\/\/gymboxx-images-prod\.supp\.fitness https:\/\/d3cx1yvwneq689\.cloudfront\.net;/);
+  });
+
   it('requires a session for training data', async () => {
     await request(ctx.app).get('/api/programs').expect(401);
   });

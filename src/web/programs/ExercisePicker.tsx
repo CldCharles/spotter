@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { CATALOG, MUSCLES, type Exercise, type Muscle } from '../../shared/catalog';
+import { MachineImage } from '../components/MachineImage';
 import { MUSCLE_LABELS } from '../lib/format';
 
 interface ExercisePickerProps {
@@ -50,9 +51,12 @@ export function ExercisePicker({ onPick, onClose }: ExercisePickerProps) {
       <ul className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-4 pb-[env(safe-area-inset-bottom)]">
         {results.map(exercise => (
           <li key={exercise.id}>
-            <button type="button" onClick={() => onPick(exercise)} className="w-full border-b border-line py-3 text-left active:bg-surface">
-              <span className="block">{exercise.name}</span>
-              <span className="text-sm text-muted">{exercise.machine ?? 'Poids du corps / matériel libre'}</span>
+            <button type="button" onClick={() => onPick(exercise)} className="flex min-h-16 w-full items-center gap-3 border-b border-line py-2 text-left active:bg-surface">
+              <MachineImage exerciseId={exercise.id} size="size-14" />
+              <span className="min-w-0">
+                <span className="block">{exercise.name}</span>
+                <span className="text-sm text-muted">{exercise.machine ?? 'Poids du corps / matériel libre'}</span>
+              </span>
             </button>
           </li>
         ))}

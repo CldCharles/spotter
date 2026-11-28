@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { findExercise } from '../../shared/catalog';
 import type { PlannedExercise } from '../../shared/schemas';
 import { Field } from '../components/Field';
+import { MachineImage } from '../components/MachineImage';
 import { Stepper } from '../components/Stepper';
 
 interface PlannedExerciseEditorProps {
@@ -22,6 +23,7 @@ export function PlannedExerciseEditor({ plan, position, isFirst, isLast, onChang
     <section className="space-y-3 rounded-2xl bg-surface p-4">
       <header className="flex items-start gap-2">
         <span className="mt-0.5 text-sm tabular-nums text-muted">{position}.</span>
+        <MachineImage exerciseId={plan.exerciseId} size="size-12" />
         <div className="min-w-0 flex-1">
           <h3 className="font-medium">{exercise?.name ?? plan.exerciseId}</h3>
           {exercise?.machine && <p className="text-sm text-muted">{exercise.machine}</p>}

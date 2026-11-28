@@ -6,6 +6,7 @@ import { authRoutes, requireSameOrigin, requireUser } from './auth/routes.js';
 import type { TrainingRepository } from './training/repository.js';
 import { trainingRoutes } from './training/routes.js';
 import type { Config } from './config.js';
+import { MACHINE_IMAGE_ORIGINS } from '../shared/machine-images.js';
 
 interface Dependencies {
   config: Config;
@@ -19,7 +20,11 @@ export function createApp({ config, auth, training, webDirectory }: Dependencies
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback'); // Caddy runs on the same machine
-  app.use(helmet({ strictTransportSecurity: config.production ? undefined : false }));
+  app.use(helmet({
+    strictTransportSecurity: config.production ? undefined : false,
+    // Machine photos are shown from Gymbox's servers; everything else comes from this site.
+    contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', ...MACHINE_IMAGE_ORIGINS] } },
+  }));
 
   // API: JSON only, same-origin writes only, everything except login needs a session.
   app.use('/api', express.json({ limit: '200kb' }), requireSameOrigin(config.publicOrigin));

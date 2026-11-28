@@ -100,5 +100,7 @@ propre base et une limite de mémoire. Caddy sert `https://gym.joglapv.com` vers
 ## Source des machines
 
 Liste des machines tirée du moteur de recherche public de Gymbox (`gymboxx.com/machine`),
-en novembre 2026. Seuls les noms et marques sont repris, pour retrouver la machine dans la
-salle. Aucune image ni appel à leur site.
+en novembre 2026. Les photos sont affichées directement depuis les serveurs de Gymbox
+(`src/shared/machine-images.ts`) : aucune copie n’est stockée dans ce dépôt ni sur notre serveur.
+La politique de sécurité (CSP) n’autorise les images que depuis ce site et ces deux adresses.
+Si une image ne charge plus, l’exercice s’affiche simplement sans photo.
