@@ -27,6 +27,8 @@ export function describeError(error: unknown): string {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Safety net: in demo mode, no request may reach the server, even one started just before.
+  if (current !== httpApi) throw new ApiError(0, 'DEMO_MODE');
   const response = await fetch(`/api${path}`, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },

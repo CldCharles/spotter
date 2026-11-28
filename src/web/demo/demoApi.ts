@@ -2,7 +2,8 @@ import {
   bodyProfileSchema, measurementInputSchema, programInputSchema, workoutInputSchema,
 } from '../../shared/schemas';
 import { lastPerformances } from '../../shared/stats';
-import type { Api } from '../lib/api';
+import type { z } from 'zod';
+import { ApiError, type Api } from '../lib/api';
 import { readJson, writeJson } from '../lib/storage';
 import { createDemoData, type DemoData } from './demoData';
 
@@ -24,41 +25,54 @@ function update(change: (data: DemoData) => void) {
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'fr');
 
+/** Validates like the server: invalid input is a 400 error, not a crash. */
+function validate<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> {
+  const result = schema.safeParse(input);
+  if (!result.success) throw new ApiError(400, 'INVALID_INPUT');
+  return result.data;
+}
+
+/** Removes an item by id, or answers 404 like the server when there is none. */
+function without<T extends { id: string }>(list: T[], id: string): T[] {
+  if (!list.some(item => item.id === id)) throw new ApiError(404, 'NOT_FOUND');
+  return list.filter(item => item.id !== id);
+}
+
 export const demoApi: Api = {
   me: async () => ({ username: 'Invité' }),
   login: async () => undefined,
-  logout: async () => writeJson(KEY, null),
+  logout: async () => undefined, // leaving the demo clears the whole tab storage
 
   programs: async () => [...read().programs].sort(byName),
   saveProgram: async (id, input) => {
-    const program = { id, ...programInputSchema.parse(input), updatedAt: new Date().toISOString() };
+    const program = { id, ...validate(programInputSchema, input), updatedAt: new Date().toISOString() };
     update(data => { data.programs = [...data.programs.filter(p => p.id !== id), program]; });
     return program;
   },
-  deleteProgram: async id => update(data => { data.programs = data.programs.filter(p => p.id !== id); }),
+  deleteProgram: async id => update(data => { data.programs = without(data.programs, id); }),
 
   workouts: async () => [...read().workouts].sort((a, b) => b.finishedAt.localeCompare(a.finishedAt)),
   lastPerformances: async () => lastPerformances(read().workouts),
   saveWorkout: async (id, input) => {
-    const workout = { id, ...workoutInputSchema.parse(input) };
+    const workout = { id, ...validate(workoutInputSchema, input) };
     update(data => { data.workouts = [...data.workouts.filter(w => w.id !== id), workout]; });
     return workout;
   },
-  deleteWorkout: async id => update(data => { data.workouts = data.workouts.filter(w => w.id !== id); }),
+  deleteWorkout: async id => update(data => { data.workouts = without(data.workouts, id); }),
 
   body: async () => {
     const { body } = read();
     return { ...body, measurements: [...body.measurements].sort((a, b) => b.date.localeCompare(a.date)) };
   },
   saveProfile: async input => {
-    const profile = bodyProfileSchema.parse(input);
+    const profile = validate(bodyProfileSchema, input);
     update(data => { data.body.profile = profile; });
     return profile;
   },
   saveMeasurement: async (id, input) => {
-    const measurement = { id, ...measurementInputSchema.parse(input) };
+    const measurement = { id, ...validate(measurementInputSchema, input) };
     update(data => { data.body.measurements = [...data.body.measurements.filter(m => m.id !== id), measurement]; });
     return measurement;
   },
-  deleteMeasurement: async id => update(data => { data.body.measurements = data.body.measurements.filter(m => m.id !== id); }),
+  deleteMeasurement: async id => update(data => { data.body.measurements = without(data.body.measurements, id); }),
 };

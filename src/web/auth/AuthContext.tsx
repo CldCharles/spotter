@@ -39,7 +39,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Any call answered "not signed in" (expired session, password changed): back to login.
   useEffect(() => {
-    const signOut = () => setState({ status: 'signed-out' });
+    const signOut = () => {
+      if (isDemo()) leaveDemo();
+      setState({ status: 'signed-out' });
+    };
     window.addEventListener(SESSION_EXPIRED, signOut);
     return () => window.removeEventListener(SESSION_EXPIRED, signOut);
   }, []);

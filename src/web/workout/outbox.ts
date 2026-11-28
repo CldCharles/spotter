@@ -23,9 +23,12 @@ export function addToOutbox(entry: PendingWorkout) {
 
 /** Sends every pending workout. Returns how many are still waiting. */
 export async function flushOutbox(): Promise<number> {
+  // Chosen once: if the app switches to the demo meanwhile, the next sends fail instead of
+  // putting the owner's workouts into the guest's demo.
+  const send = api.saveWorkout;
   for (const { id, workout } of pendingWorkouts()) {
     try {
-      await api.saveWorkout(id, workout);
+      await send(id, workout);
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 400)) break; // offline or signed out: retry later
       // Refused as invalid: retrying would never succeed, so set it aside instead of blocking the queue.
