@@ -4,6 +4,7 @@ import { buttonClass } from '../components/Button';
 import { LoadError } from '../components/LoadError';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
+import { countExercises } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { loadPrograms } from './loadPrograms';
 
@@ -27,7 +28,7 @@ export function ProgramsPage() {
             <li key={program.id}>
               <Link to={`/programmes/${program.id}`} className="block rounded-2xl bg-surface p-4 active:bg-raised">
                 <span className="block font-medium">{program.name}</span>
-                <span className="text-sm text-muted">{program.exercises.length} exercices</span>
+                <span className="text-sm text-muted">{countExercises(program.exercises.length)}</span>
               </Link>
             </li>
           ))}

@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router';
 import { CloudOff, LogOut, Play } from 'lucide-react';
 import type { Program } from '../../shared/schemas';
 import { useAuth } from '../auth/AuthContext';
-import { Button, buttonClass } from '../components/Button';
+import { buttonClass } from '../components/Button';
 import { LoadError } from '../components/LoadError';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
+import { countExercises } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { loadPrograms } from '../programs/loadPrograms';
 import { useWorkout } from '../workout/WorkoutContext';
@@ -74,13 +75,18 @@ function ProgramLauncher() {
       <ul className="space-y-2">
         {resource.data.map(program => (
           <li key={program.id}>
-            <Button className="w-full justify-between !rounded-2xl !p-4" disabled={starting !== null} onClick={() => launch(program)}>
-              <span className="text-left">
+            <button
+              type="button"
+              disabled={starting !== null}
+              onClick={() => launch(program)}
+              className="flex w-full items-center gap-3 rounded-2xl bg-surface p-4 text-left active:bg-raised disabled:opacity-40"
+            >
+              <span className="min-w-0 flex-1">
                 <span className="block font-medium">{program.name}</span>
-                <span className="text-sm text-muted">{program.exercises.length} exercices</span>
+                <span className="text-sm text-muted">{countExercises(program.exercises.length)}</span>
               </span>
-              <Play size={20} className="text-accent" aria-hidden />
-            </Button>
+              <Play size={20} className="shrink-0 text-accent" aria-hidden />
+            </button>
           </li>
         ))}
       </ul>

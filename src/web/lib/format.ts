@@ -30,3 +30,6 @@ export function formatSets(sets: PerformedSet[]) {
   if (weights.size === 1) return `${formatWeight(sets[0]!.weight)} · ${sets.map(set => set.reps).join(', ')}`;
   return sets.map(set => `${formatWeight(set.weight)} × ${set.reps}`).join(', ');
 }
+
+/** 1 → "1 exercice", 6 → "6 exercices". */
+export const countExercises = (count: number) => `${count} exercice${count > 1 ? 's' : ''}`;
