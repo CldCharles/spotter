@@ -7,10 +7,12 @@ interface PageHeaderProps {
   subtitle?: string;
   /** Where the back arrow leads, if any. */
   back?: string;
+  /** Picture before the title (the avatar on the home page). */
+  leading?: ReactNode;
   action?: ReactNode;
 }
 
-export function PageHeader({ title, subtitle, back, action }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, back, leading, action }: PageHeaderProps) {
   return (
     <header className="flex items-center gap-2 pb-4">
       {back && (
@@ -18,6 +20,7 @@ export function PageHeader({ title, subtitle, back, action }: PageHeaderProps) {
           <ChevronLeft size={24} />
         </Link>
       )}
+      {leading}
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-2xl font-bold">{title}</h1>
         {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}

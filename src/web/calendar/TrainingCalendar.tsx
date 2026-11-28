@@ -63,8 +63,8 @@ export function TrainingCalendar({ workouts, onDelete }: TrainingCalendarProps) 
                 aria-label={`${day.getDate()}${trained ? ', séance faite' : ''}`}
                 className={[
                   'grid aspect-square place-items-center rounded-xl text-sm tabular-nums',
-                  trained ? 'bg-accent font-semibold text-accent-ink' : 'text-text',
-                  isSelected ? 'ring-2 ring-text' : isToday ? 'ring-1 ring-accent' : '',
+                  trained ? 'bg-accent-soft font-semibold text-accent' : 'text-text',
+                  isSelected ? 'ring-2 ring-accent' : isToday ? 'ring-1 ring-muted' : '',
                 ].join(' ')}
               >
                 {day.getDate()}

@@ -1,22 +1,24 @@
 @import "tailwindcss";
 
-/* Dark only: the app is used in a gym, often in dim light, and it saves battery. */
+/* Light theme, same palette as the portfolio (joglapv.com): paper background, white cards,
+   dark blue-grey text and a petrol-blue accent. */
 @theme {
-  --color-bg: #111312;
-  --color-surface: #1b1e1c;
-  --color-raised: #262a27;
-  --color-line: #323833;
-  --color-text: #f2f4f1;
-  --color-muted: #9ba39d;
-  --color-accent: #c8f560;
-  --color-accent-ink: #172005;
-  --color-danger: #ff8a7a;
+  --color-bg: #f1efe9;
+  --color-surface: #ffffff;
+  --color-raised: #ebe8e0;
+  --color-line: #dedbd2;
+  --color-text: #1c2a30;
+  --color-muted: #5d6a70;
+  --color-accent: #1f5566;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e5eef0;
+  --color-danger: #b04b3c;
   --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-bg);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -38,5 +40,18 @@
   input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
+  }
+}
+
+/* Avatar (chibi from the portfolio): gentle idle motion, off for people who reduce motion. */
+@layer components {
+  .avatar-bob { animation: avatar-bob 3.2s ease-in-out infinite; }
+  .avatar-blink { animation: avatar-blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+  .avatar-wave { animation: avatar-wave 1.1s ease-in-out infinite; transform-box: view-box; transform-origin: 130px 158px; }
+  @keyframes avatar-bob { 50% { transform: translateY(-4px); } }
+  @keyframes avatar-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+  @keyframes avatar-wave { 50% { transform: rotate(-14deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .avatar-bob, .avatar-blink, .avatar-wave { animation: none; }
   }
 }

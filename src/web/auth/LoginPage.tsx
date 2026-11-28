@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../lib/api';
+import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { useAuth } from './AuthContext';
@@ -29,6 +30,7 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
+      <Avatar pose="wave" className="mb-4 size-28" />
       <h1 className="mb-1 text-3xl font-bold">Spotter</h1>
       <p className="mb-8 text-muted">Ton carnet d’entraînement.</p>
       <form onSubmit={submit} className="space-y-3">

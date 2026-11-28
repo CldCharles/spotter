@@ -12,7 +12,7 @@ export function RestTimerBar() {
       <div className="mx-auto flex max-w-lg items-center gap-2 rounded-2xl bg-accent p-2 pl-4 text-accent-ink shadow-lg">
         <span className="text-sm font-medium">Repos</span>
         <span className="flex-1 text-3xl font-bold tabular-nums">{formatDuration(remaining)}</span>
-        <button type="button" onClick={() => extend(15)} className="min-h-12 rounded-xl px-3 font-semibold active:bg-black/10">+15 s</button>
+        <button type="button" onClick={() => extend(15)} className="min-h-12 rounded-xl px-3 font-semibold active:bg-white/15">+15 s</button>
         <button type="button" onClick={stop} className="min-h-12 rounded-xl bg-accent-ink px-4 font-semibold text-accent">Passer</button>
       </div>
     </div>

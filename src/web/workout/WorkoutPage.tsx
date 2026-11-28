@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
+import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
 import { currentExerciseIndex } from './activeWorkout';
@@ -72,6 +73,12 @@ export function WorkoutPage() {
           </li>
         ))}
       </ol>
+      {done && (
+        <div className="mt-6 flex items-center gap-3 rounded-2xl bg-accent-soft p-4">
+          <Avatar pose="happy" className="size-16 shrink-0" />
+          <p className="font-medium">Toutes les séries sont faites, bien joué !</p>
+        </div>
+      )}
       <div className="mt-6 grid gap-2">
         <Button variant={done ? 'primary' : 'secondary'} onClick={handleFinish}>Terminer la séance</Button>
         <Button variant="ghost" onClick={() => { if (window.confirm('Abandonner la séance ? Les séries ne seront pas enregistrées.')) handleDiscard(); }}>
