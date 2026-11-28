@@ -1,0 +1,76 @@
+import { Minus, Plus } from 'lucide-react';
+import { findExercise } from '../../shared/catalog';
+import { formatDuration, formatSets } from '../lib/format';
+import type { ActiveExercise, DraftSet } from './activeWorkout';
+import { LastTimeHint } from './LastTimeHint';
+import { SetRow, type SetState } from './SetRow';
+
+interface ExerciseCardProps {
+  exercise: ActiveExercise;
+  open: boolean;
+  onOpen: () => void;
+  onEditSet: (set: number, changes: Partial<Pick<DraftSet, 'weight' | 'reps'>>) => void;
+  onCompleteSet: (set: number) => void;
+  onReopenSet: (set: number) => void;
+  onAddSet: () => void;
+  onRemoveSet: () => void;
+}
+
+/** An exercise of the workout: a one-line summary when closed, every set when open. */
+export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet, onReopenSet, onAddSet, onRemoveSet }: ExerciseCardProps) {
+  const { plan, sets } = exercise;
+  const info = findExercise(plan.exerciseId);
+  const doneSets = sets.filter(set => set.done);
+  const finished = doneSets.length === sets.length;
+  const nextSet = sets.findIndex(set => !set.done);
+  const stateOf = (index: number): SetState => (sets[index]!.done ? 'done' : index === nextSet ? 'next' : 'later');
+  const target = `${plan.sets} × ${plan.repsMin === plan.repsMax ? plan.repsMin : `${plan.repsMin}–${plan.repsMax}`}`;
+
+  if (!open) {
+    return (
+      <button type="button" onClick={onOpen} className={`flex min-h-16 w-full items-center gap-3 rounded-2xl bg-surface px-4 text-left ${finished ? 'opacity-60' : ''}`}>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{info?.name ?? plan.exerciseId}</span>
+          <span className="block truncate text-sm text-muted">
+            {doneSets.length > 0 ? formatSets(doneSets) : `${target} · repos ${formatDuration(plan.restSeconds)}`}
+          </span>
+        </span>
+        <span className="text-sm tabular-nums text-muted">{doneSets.length}/{sets.length}</span>
+      </button>
+    );
+  }
+
+  return (
+    <section className="space-y-3 rounded-2xl bg-surface p-4 ring-1 ring-accent/40" aria-label={info?.name}>
+      <header>
+        <h2 className="text-lg font-semibold">{info?.name ?? plan.exerciseId}</h2>
+        <p className="text-sm text-muted">{[info?.machine, `${target} · repos ${formatDuration(plan.restSeconds)}`].filter(Boolean).join(' · ')}</p>
+      </header>
+      <LastTimeHint exercise={exercise} />
+      <ol className="space-y-1">
+        {sets.map((set, index) => (
+          <li key={index}>
+            <SetRow
+              number={index + 1}
+              set={set}
+              state={stateOf(index)}
+              equipment={info?.equipment ?? 'stack'}
+              restSeconds={plan.restSeconds}
+              onChange={changes => onEditSet(index, changes)}
+              onComplete={() => onCompleteSet(index)}
+              onReopen={() => onReopenSet(index)}
+            />
+          </li>
+        ))}
+      </ol>
+      <div className="flex justify-center gap-2">
+        <button type="button" onClick={onRemoveSet} className="flex min-h-12 items-center gap-1 px-3 text-sm text-muted" disabled={sets.length <= 1 || sets.at(-1)?.done}>
+          <Minus size={16} /> Série
+        </button>
+        <button type="button" onClick={onAddSet} className="flex min-h-12 items-center gap-1 px-3 text-sm text-muted">
+          <Plus size={16} /> Série
+        </button>
+      </div>
+    </section>
+  );
+}

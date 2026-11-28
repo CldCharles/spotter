@@ -1,0 +1,8 @@
+[Unit]
+Description=Sauvegarde de la base de Spotter
+
+[Service]
+Type=oneshot
+User=spotter
+Group=spotter
+ExecStart=/usr/bin/bash /opt/spotter/app/deploy/backup.sh

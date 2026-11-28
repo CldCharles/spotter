@@ -1,0 +1,98 @@
+# Spotter
+
+Carnet d’entraînement pour la salle **Gymbox Sinchon 1** (Séoul), pensé pour le téléphone :
+on prépare ses séances types, on note chaque série pendant l’entraînement, et l’app propose
+la charge et les répétitions de la prochaine fois.
+
+- **Programmes** : séances types construites avec les machines réellement présentes dans la salle.
+- **Séance** : un seul écran vertical. L’exercice en cours est ouvert, une touche valide la série
+  et lance le repos. La charge et les répétitions de la dernière fois sont affichées.
+- **Progression** : suggestion par « double progression » (voir plus bas).
+- **Minuteur de repos** : bip et vibration (Android) à la fin. L’écran reste allumé pendant la
+  séance ; si le téléphone se verrouille quand même, le temps restant est juste au retour.
+- **Hors ligne** : la séance en cours est gardée sur le téléphone. Une séance terminée sans réseau
+  est envoyée dès le retour de la connexion.
+- **Installable** sur l’écran d’accueil (PWA).
+
+## Architecture
+
+```
+src/
+  shared/      Code commun au serveur et à l’app
+    catalog.ts       Exercices de la salle (machines Gymbox Sinchon 1)
+    schemas.ts       Schémas Zod : la forme des données, validée par le serveur
+    progression.ts   Règle de progression (fonction pure)
+  server/      API Express + SQLite
+    auth/            Compte unique, sessions, protection CSRF
+    training/        Programmes et séances (repository + routes)
+    app.ts           Assemblage : sécurité, routes, fichiers de l’app
+  web/         App React
+    auth/            AuthContext : qui est connecté
+    workout/         WorkoutContext (séance en cours) et RestTimerContext (repos)
+    programs/        Liste et éditeur de programmes
+    history/         Séances terminées
+    home/            Accueil
+    components/      Composants d’interface partagés
+```
+
+L’état partagé passe par trois contextes React, chacun avec une seule responsabilité :
+
+| Contexte | Rôle |
+| --- | --- |
+| `AuthContext` | Demande au serveur qui est connecté ; connexion et déconnexion. |
+| `WorkoutContext` | La séance en cours (reducer pur dans `activeWorkout.ts`), sauvegardée sur le téléphone après chaque série, et la file d’envoi des séances terminées. |
+| `RestTimerContext` | Le repos entre deux séries. Il garde l’heure de fin, pas un compte à rebours, donc reste juste après un verrouillage ou un rechargement. |
+
+Le reste (programmes, historique) est chargé par chaque écran avec `useResource`.
+
+### Progression
+
+Pour chaque exercice, une fourchette de répétitions (par exemple 8 à 12) :
+
+1. tant que toutes les séries n’atteignent pas le haut de la fourchette, même charge et une
+   répétition de plus ;
+2. quand toutes les séries prévues l’atteignent, la charge augmente d’un cran (5 kg sur machine
+   ou barre, 2 kg en haltères) et on repart du bas de la fourchette ;
+3. après une séance difficile (sous le bas de la fourchette), même charge.
+
+Les séries d’échauffement, plus légères, sont ignorées.
+
+### Sécurité
+
+- Un seul compte, créé en ligne de commande. Mot de passe haché avec scrypt.
+- Session dans un cookie `HttpOnly`, `Secure`, `SameSite=Strict`. La base ne garde que
+  l’empreinte SHA-256 du jeton.
+- Écritures refusées si l’en-tête `Origin` n’est pas celui du site (CSRF).
+- 10 échecs de connexion en 15 minutes : blocage temporaire.
+- Toute écriture est validée par les schémas Zod (champs inconnus refusés, exercices du catalogue
+  uniquement).
+- En-têtes de sécurité (CSP stricte, HSTS) avec Helmet.
+
+## Développement
+
+```sh
+npm install
+npm run user:setup   # crée le compte dans data/spotter.sqlite
+npm run dev          # app sur http://localhost:5180, API sur le port 3010
+```
+
+```sh
+npm test             # tests (Vitest)
+npm run typecheck
+npm run build        # dist/web (app) et dist/server (API)
+```
+
+## Production
+
+Spotter tourne sur le même serveur que le portfolio, avec son propre utilisateur système, sa
+propre base et une limite de mémoire. Caddy sert `https://gym.joglapv.com` vers le port 3010.
+
+- Première installation : `sudo bash deploy/setup.sh gym.joglapv.com`
+- Mise à jour : `sudo bash /opt/spotter/app/deploy/update.sh`
+- Sauvegarde quotidienne de la base dans `/var/backups/spotter` (14 jours).
+
+## Source des machines
+
+Liste des machines tirée du moteur de recherche public de Gymbox (`gymboxx.com/machine`),
+en novembre 2026. Seuls les noms et marques sont repris, pour retrouver la machine dans la
+salle. Aucune image ni appel à leur site.

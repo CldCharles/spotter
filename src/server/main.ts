@@ -1,0 +1,29 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createApp } from './app.js';
+import { createAuthService } from './auth/service.js';
+import { loadConfig } from './config.js';
+import { openDatabase } from './database.js';
+import { createTrainingRepository } from './training/repository.js';
+
+const config = loadConfig();
+const db = openDatabase(config.databasePath);
+const auth = createAuthService(db);
+const webDirectory = fileURLToPath(new URL('../web', import.meta.url));
+
+const app = createApp({
+  config,
+  auth,
+  training: createTrainingRepository(db),
+  webDirectory: config.production && existsSync(webDirectory) ? webDirectory : undefined,
+});
+
+if (!auth.hasUser()) console.warn('Aucun compte : lancer « npm run user:setup » pour en créer un.');
+
+const server = app.listen(config.port, config.host, () => {
+  console.log(`Spotter écoute sur http://${config.host}:${config.port}`);
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => server.close(() => { db.close(); process.exit(0); }));
+}

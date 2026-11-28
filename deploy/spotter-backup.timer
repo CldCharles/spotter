@@ -1,0 +1,9 @@
+[Unit]
+Description=Sauvegarde quotidienne de la base de Spotter
+
+[Timer]
+OnCalendar=*-*-* 03:45:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

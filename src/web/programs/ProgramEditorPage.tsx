@@ -1,0 +1,123 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { Plus } from 'lucide-react';
+import type { Exercise } from '../../shared/catalog';
+import type { PlannedExercise, Program } from '../../shared/schemas';
+import { Button } from '../components/Button';
+import { Message } from '../components/Message';
+import { PageHeader } from '../components/PageHeader';
+import { api } from '../lib/api';
+import { useResource } from '../lib/useResource';
+import { ExercisePicker } from './ExercisePicker';
+import { PlannedExerciseEditor } from './PlannedExerciseEditor';
+
+const DEFAULT_PLAN = { sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90 };
+
+/** Route /programmes/nouveau or /programmes/:id: loads the program, then shows the form. */
+export function ProgramEditorPage() {
+  const { id } = useParams();
+  const { resource } = useResource(api.programs);
+
+  if (!id) return <ProgramForm program={{ id: crypto.randomUUID(), name: '', exercises: [] }} isNew />;
+  if (resource.status === 'loading') return <Message>Chargement…</Message>;
+  if (resource.status === 'error') return <Message tone="error">Impossible de charger le programme.</Message>;
+
+  const program = resource.data.find(candidate => candidate.id === id);
+  if (!program) return <Message tone="error">Ce programme n’existe plus.</Message>;
+  return <ProgramForm program={program} isNew={false} />;
+}
+
+interface ProgramFormProps {
+  program: Pick<Program, 'id' | 'name' | 'exercises'>;
+  isNew: boolean;
+}
+
+function ProgramForm({ program, isNew }: ProgramFormProps) {
+  const navigate = useNavigate();
+  const [name, setName] = useState(program.name);
+  const [exercises, setExercises] = useState<PlannedExercise[]>(program.exercises);
+  const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const updateAt = (index: number, changes: Partial<PlannedExercise>) =>
+    setExercises(list => list.map((plan, i) => (i === index ? { ...plan, ...changes } : plan)));
+
+  const move = (index: number, offset: -1 | 1) =>
+    setExercises(list => {
+      const next = [...list];
+      [next[index], next[index + offset]] = [next[index + offset]!, next[index]!];
+      return next;
+    });
+
+  function add(exercise: Exercise) {
+    setExercises(list => [...list, { exerciseId: exercise.id, ...DEFAULT_PLAN }]);
+    setPicking(false);
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await api.saveProgram(program.id, { name, exercises });
+      navigate('/programmes');
+    } catch {
+      setError('Enregistrement impossible. Vérifie la connexion et réessaie.');
+      setSaving(false);
+    }
+  }
+
+  async function remove() {
+    if (!window.confirm(`Supprimer le programme « ${program.name} » ? L’historique des séances est conservé.`)) return;
+    await api.deleteProgram(program.id).catch(() => undefined);
+    navigate('/programmes');
+  }
+
+  return (
+    <form onSubmit={save}>
+      <PageHeader title={isNew ? 'Nouveau programme' : 'Modifier le programme'} back="/programmes" />
+      <label className="mb-4 block space-y-1">
+        <span className="text-sm text-muted">Nom</span>
+        <input
+          required
+          maxLength={60}
+          value={name}
+          onChange={event => setName(event.target.value)}
+          placeholder="Push, Pull, Jambes…"
+          className="min-h-12 w-full rounded-xl bg-surface px-4 text-lg outline-none placeholder:text-muted"
+        />
+      </label>
+
+      <ol className="space-y-3">
+        {exercises.map((plan, index) => (
+          <li key={`${plan.exerciseId}-${index}`}>
+            <PlannedExerciseEditor
+              plan={plan}
+              position={index + 1}
+              isFirst={index === 0}
+              isLast={index === exercises.length - 1}
+              onChange={changes => updateAt(index, changes)}
+              onMove={offset => move(index, offset)}
+              onRemove={() => setExercises(list => list.filter((_, i) => i !== index))}
+            />
+          </li>
+        ))}
+      </ol>
+
+      <Button className="mt-3 w-full" onClick={() => setPicking(true)} disabled={exercises.length >= 20}>
+        <Plus size={20} /> Ajouter un exercice
+      </Button>
+
+      <div className="mt-6 grid gap-2">
+        {error && <Message tone="error">{error}</Message>}
+        <Button type="submit" variant="primary" disabled={saving || !name.trim() || exercises.length === 0}>
+          {saving ? 'Enregistrement…' : 'Enregistrer'}
+        </Button>
+        {!isNew && <Button variant="danger" onClick={remove}>Supprimer le programme</Button>}
+      </div>
+
+      {picking && <ExercisePicker onPick={add} onClose={() => setPicking(false)} />}
+    </form>
+  );
+}

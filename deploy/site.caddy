@@ -1,0 +1,6 @@
+# Site Spotter, importé par le Caddyfile du portfolio (import /etc/caddy/sites/*.caddy).
+# __DOMAIN__ est remplacé par setup.sh. Pas de journal d'accès HTTP.
+__DOMAIN__ {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3010
+}

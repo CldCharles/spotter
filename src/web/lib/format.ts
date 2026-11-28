@@ -1,0 +1,32 @@
+import type { Muscle } from '../../shared/catalog';
+import type { PerformedSet } from '../../shared/schemas';
+
+export const MUSCLE_LABELS: Record<Muscle, string> = {
+  chest: 'Pectoraux',
+  back: 'Dos',
+  legs: 'Jambes',
+  shoulders: 'Épaules',
+  arms: 'Bras',
+  core: 'Abdos',
+};
+
+const dateFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
+
+/** 62.5 → "62,5 kg". */
+export const formatWeight = (kg: number) => `${kg.toLocaleString('fr-FR')} kg`;
+
+/** 90 → "1:30". */
+export function formatDuration(seconds: number) {
+  const safe = Math.max(0, Math.round(seconds));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+}
+
+/** [60×8, 60×8, 60×7] → "60 kg · 8, 8, 7". Sets at different loads are listed one by one. */
+export function formatSets(sets: PerformedSet[]) {
+  if (sets.length === 0) return '—';
+  const weights = new Set(sets.map(set => set.weight));
+  if (weights.size === 1) return `${formatWeight(sets[0]!.weight)} · ${sets.map(set => set.reps).join(', ')}`;
+  return sets.map(set => `${formatWeight(set.weight)} × ${set.reps}`).join(', ');
+}

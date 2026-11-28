@@ -1,0 +1,24 @@
+import { fileURLToPath } from 'node:url';
+
+// Every setting comes from the environment, with safe development defaults.
+export interface Config {
+  production: boolean;
+  host: string;
+  port: number;
+  databasePath: string;
+  /** Exact public origin (https://gym.example.com). Writes from any other origin are refused. */
+  publicOrigin: string;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const production = env.NODE_ENV === 'production';
+  const publicOrigin = env.PUBLIC_ORIGIN ?? (production ? '' : 'http://localhost:5180');
+  if (!/^https?:\/\/[^/]+$/.test(publicOrigin)) throw new Error('PUBLIC_ORIGIN doit être une origine sans slash final, par exemple https://gym.example.com.');
+  return {
+    production,
+    host: env.HOST ?? '127.0.0.1',
+    port: Number(env.PORT ?? 3010),
+    databasePath: env.DATABASE_PATH ?? fileURLToPath(new URL('../../data/spotter.sqlite', import.meta.url)),
+    publicOrigin,
+  };
+}

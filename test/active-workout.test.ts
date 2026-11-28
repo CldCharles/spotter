@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import type { Program } from '../src/shared/schemas';
+import { createWorkout, currentExerciseIndex, toWorkoutInput, workoutReducer, type ActiveWorkout } from '../src/web/workout/activeWorkout';
+
+const program: Program = {
+  id: '6f1c3f5e-6a55-4bd0-9d0e-4b2f9a3e1c11',
+  name: 'Push',
+  updatedAt: '2026-11-01T10:00:00.000Z',
+  exercises: [
+    { exerciseId: 'barbell-bench-press', sets: 2, repsMin: 8, repsMax: 10, restSeconds: 120 },
+    { exerciseId: 'dumbbell-lateral-raise', sets: 2, repsMin: 12, repsMax: 15, restSeconds: 60 },
+  ],
+};
+
+function started(): ActiveWorkout {
+  const last = { 'barbell-bench-press': { date: '2026-11-20T10:00:00.000Z', sets: [{ weight: 60, reps: 10 }, { weight: 60, reps: 10 }] } };
+  return createWorkout(program, last);
+}
+
+describe('active workout', () => {
+  it('prefills the sets with the suggestion, or the top of the range when new', () => {
+    const workout = started();
+    expect(workout.exercises[0]!.sets).toEqual([{ weight: 65, reps: 8, done: false }, { weight: 65, reps: 8, done: false }]);
+    expect(workout.exercises[1]!.sets[0]).toEqual({ weight: 0, reps: 15, done: false });
+  });
+
+  it('carries the load over to the following sets and moves on when an exercise is done', () => {
+    let workout = started();
+    workout = workoutReducer(workout, { type: 'edit-set', exercise: 0, set: 0, changes: { weight: 62.5 } })!;
+    workout = workoutReducer(workout, { type: 'complete-set', exercise: 0, set: 0 })!;
+    expect(workout.exercises[0]!.sets[1]!.weight).toBe(62.5);
+    expect(currentExerciseIndex(workout)).toBe(0);
+    workout = workoutReducer(workout, { type: 'complete-set', exercise: 0, set: 1 })!;
+    expect(currentExerciseIndex(workout)).toBe(1);
+  });
+
+  it('never removes a set already done', () => {
+    let workout = workoutReducer(started(), { type: 'complete-set', exercise: 0, set: 1 })!;
+    workout = workoutReducer(workout, { type: 'remove-set', exercise: 0 })!;
+    expect(workout.exercises[0]!.sets).toHaveLength(2);
+  });
+
+  it('saves only the sets done', () => {
+    const workout = workoutReducer(started(), { type: 'complete-set', exercise: 0, set: 0 })!;
+    const input = toWorkoutInput(workout)!;
+    expect(input.exercises).toHaveLength(1);
+    expect(input.exercises[0]!.sets).toEqual([{ weight: 65, reps: 8 }]);
+  });
+
+  it('has nothing to save when no set was done', () => {
+    expect(toWorkoutInput(started())).toBeNull();
+  });
+});

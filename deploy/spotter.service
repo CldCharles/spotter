@@ -1,0 +1,32 @@
+[Unit]
+Description=Spotter (carnet d'entraînement)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=spotter
+Group=spotter
+WorkingDirectory=/opt/spotter/app
+EnvironmentFile=/etc/spotter/spotter.env
+ExecStart=/usr/bin/node dist/server/main.js
+Restart=on-failure
+RestartSec=3
+
+# Le serveur partage sa mémoire avec le portfolio : Spotter ne peut pas l'accaparer.
+MemoryMax=256M
+
+# Seul le dossier de la base est accessible en écriture.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/spotter
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

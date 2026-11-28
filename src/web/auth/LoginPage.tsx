@@ -1,0 +1,42 @@
+import { useState, type FormEvent } from 'react';
+import { ApiError } from '../lib/api';
+import { Button } from '../components/Button';
+import { Message } from '../components/Message';
+import { useAuth } from './AuthContext';
+
+const ERRORS: Record<string, string> = {
+  INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
+  RATE_LIMITED: 'Trop de tentatives. Réessaie dans 15 minutes.',
+};
+
+export function LoginPage() {
+  const { login } = useAuth();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await login(String(form.get('username')), String(form.get('password')));
+    } catch (failure) {
+      setError(failure instanceof ApiError ? ERRORS[failure.code] ?? 'Connexion impossible.' : 'Pas de connexion internet.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
+      <h1 className="mb-1 text-3xl font-bold">Spotter</h1>
+      <p className="mb-8 text-muted">Ton carnet d’entraînement.</p>
+      <form onSubmit={submit} className="space-y-3">
+        <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="Identifiant" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
+        <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
+        {error && <Message tone="error">{error}</Message>}
+        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
+      </form>
+    </main>
+  );
+}
