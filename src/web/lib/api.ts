@@ -10,6 +10,17 @@ export class ApiError extends Error {
   }
 }
 
+/** Fired when the server says the session is gone, so the app can show the login screen. */
+export const SESSION_EXPIRED = 'spotter:session-expired';
+
+/** A short French explanation of why a call failed, for the person using the app. */
+export function describeError(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Pas de réponse du serveur : vérifie ta connexion et réessaie.';
+  if (error.status === 401) return 'Session expirée : reconnecte-toi.';
+  if (error.status >= 500) return `Le serveur ne répond pas (erreur ${error.status}). Réessaie dans un instant.`;
+  return `Requête refusée (erreur ${error.status}, ${error.code}).`;
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
@@ -17,6 +28,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   });
+  if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(SESSION_EXPIRED));
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     throw new ApiError(response.status, payload.error ?? 'UNKNOWN');

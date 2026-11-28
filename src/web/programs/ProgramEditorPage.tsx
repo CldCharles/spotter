@@ -6,8 +6,10 @@ import type { PlannedExercise, Program } from '../../shared/schemas';
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
-import { api } from '../lib/api';
+import { api, describeError } from '../lib/api';
 import { useResource } from '../lib/useResource';
+import { LoadError } from '../components/LoadError';
+import { loadPrograms } from './loadPrograms';
 import { ExercisePicker } from './ExercisePicker';
 import { PlannedExerciseEditor } from './PlannedExerciseEditor';
 
@@ -16,11 +18,11 @@ const DEFAULT_PLAN = { sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90 };
 /** Route /programmes/nouveau or /programmes/:id: loads the program, then shows the form. */
 export function ProgramEditorPage() {
   const { id } = useParams();
-  const { resource } = useResource(api.programs);
+  const { resource, reload } = useResource(loadPrograms);
 
   if (!id) return <ProgramForm program={{ id: crypto.randomUUID(), name: '', exercises: [] }} isNew />;
   if (resource.status === 'loading') return <Message>Chargement…</Message>;
-  if (resource.status === 'error') return <Message tone="error">Impossible de charger le programme.</Message>;
+  if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
 
   const program = resource.data.find(candidate => candidate.id === id);
   if (!program) return <Message tone="error">Ce programme n’existe plus.</Message>;
@@ -62,8 +64,8 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
     try {
       await api.saveProgram(program.id, { name, exercises });
       navigate('/programmes');
-    } catch {
-      setError('Enregistrement impossible. Vérifie la connexion et réessaie.');
+    } catch (failure) {
+      setError(`Enregistrement impossible. ${describeError(failure)}`);
       setSaving(false);
     }
   }

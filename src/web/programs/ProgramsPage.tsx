@@ -1,13 +1,14 @@
 import { Link } from 'react-router';
 import { Plus } from 'lucide-react';
 import { buttonClass } from '../components/Button';
+import { LoadError } from '../components/LoadError';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
 import { useResource } from '../lib/useResource';
 import { loadPrograms } from './loadPrograms';
 
 export function ProgramsPage() {
-  const { resource } = useResource(loadPrograms);
+  const { resource, reload } = useResource(loadPrograms);
 
   return (
     <>
@@ -16,7 +17,7 @@ export function ProgramsPage() {
         action={<Link to="/programmes/nouveau" className={buttonClass('primary', 'px-3')} aria-label="Nouveau programme"><Plus size={20} /></Link>}
       />
       {resource.status === 'loading' && <Message>Chargement…</Message>}
-      {resource.status === 'error' && <Message tone="error">Impossible de charger les programmes.</Message>}
+      {resource.status === 'error' && <LoadError error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && resource.data.length === 0 && (
         <Message>Aucun programme. Crée ta première séance type avec le bouton +.</Message>
       )}

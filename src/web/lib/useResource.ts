@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 type Resource<T> =
   | { status: 'loading' }
-  | { status: 'error' }
+  | { status: 'error'; error: unknown }
   | { status: 'ready'; data: T };
 
 export function useResource<T>(load: () => Promise<T>) {
@@ -14,8 +14,8 @@ export function useResource<T>(load: () => Promise<T>) {
   const reload = useCallback(async () => {
     try {
       setResource({ status: 'ready', data: await load() });
-    } catch {
-      setResource({ status: 'error' });
+    } catch (error) {
+      setResource({ status: 'error', error });
     }
   }, [load]);
 

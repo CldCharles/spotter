@@ -4,6 +4,7 @@ import { CloudOff, LogOut, Play } from 'lucide-react';
 import type { Program } from '../../shared/schemas';
 import { useAuth } from '../auth/AuthContext';
 import { Button, buttonClass } from '../components/Button';
+import { LoadError } from '../components/LoadError';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
 import { useResource } from '../lib/useResource';
@@ -45,7 +46,7 @@ export function HomePage() {
 }
 
 function ProgramLauncher() {
-  const { resource } = useResource(loadPrograms);
+  const { resource, reload } = useResource(loadPrograms);
   const { start } = useWorkout();
   const navigate = useNavigate();
   const [starting, setStarting] = useState<string | null>(null);
@@ -57,7 +58,7 @@ function ProgramLauncher() {
   }
 
   if (resource.status === 'loading') return <Message>Chargement…</Message>;
-  if (resource.status === 'error') return <Message tone="error">Programmes indisponibles : vérifie la connexion.</Message>;
+  if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
   if (resource.data.length === 0) {
     return (
       <div className="space-y-3">
