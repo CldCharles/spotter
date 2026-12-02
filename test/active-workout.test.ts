@@ -18,10 +18,34 @@ function started(): ActiveWorkout {
 }
 
 describe('active workout', () => {
-  it('prefills the sets with the suggestion, or the top of the range when new', () => {
+  it('prefills the sets with the suggestion; a new exercise starts with no load', () => {
     const workout = started();
     expect(workout.exercises[0]!.sets).toEqual([{ weight: 65, reps: 8, done: false }, { weight: 65, reps: 8, done: false }]);
-    expect(workout.exercises[1]!.sets[0]).toEqual({ weight: 0, reps: 15, done: false });
+    expect(workout.exercises[1]!.sets[0]).toEqual({ weight: null, reps: 15, done: false });
+  });
+
+  it('refuses to validate a set without a load or reps', () => {
+    let workout = workoutReducer(started(), { type: 'complete-set', exercise: 1, set: 0 })!;
+    expect(workout.exercises[1]!.sets[0]!.done).toBe(false);
+    workout = workoutReducer(workout, { type: 'edit-set', exercise: 0, set: 0, changes: { reps: 0 } })!;
+    workout = workoutReducer(workout, { type: 'complete-set', exercise: 0, set: 0 })!;
+    expect(workout.exercises[0]!.sets[0]!.done).toBe(false);
+  });
+
+  it('makes the next sets follow a load change, until one has its own load', () => {
+    let workout = workoutReducer(started(), { type: 'add-set', exercise: 1 })!;
+    workout = workoutReducer(workout, { type: 'edit-set', exercise: 1, set: 1, changes: { weight: 8 } })!; // set 2 now has its own load
+    workout = workoutReducer(workout, { type: 'edit-set', exercise: 1, set: 0, changes: { weight: 10 } })!;
+    expect(workout.exercises[1]!.sets.map(set => set.weight)).toEqual([10, 8, 8]);
+    workout = workoutReducer(workout, { type: 'edit-set', exercise: 1, set: 1, changes: { weight: 9 } })!;
+    expect(workout.exercises[1]!.sets.map(set => set.weight)).toEqual([10, 9, 9]);
+  });
+
+  it('lets a later set be validated first, and an earlier one corrected without losing it', () => {
+    let workout = workoutReducer(started(), { type: 'complete-set', exercise: 0, set: 1 })!;
+    expect(workout.exercises[0]!.sets.map(set => set.done)).toEqual([false, true]);
+    workout = workoutReducer(workout, { type: 'edit-set', exercise: 0, set: 1, changes: { reps: 6 } })!;
+    expect(workout.exercises[0]!.sets[1]).toEqual({ weight: 65, reps: 6, done: true });
   });
 
   it('carries the load over to the following sets and moves on when an exercise is done', () => {

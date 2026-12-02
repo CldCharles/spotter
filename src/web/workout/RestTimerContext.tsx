@@ -76,26 +76,32 @@ export function useRestRemaining() {
 
 /** Browsers only allow sound after a tap: set it up during the tap that starts the rest. */
 function prepareSound(audio: { current: AudioContext | null }) {
-  // Safari 17+: play even when the iPhone is on silent (the web cannot vibrate on iPhone).
+  // Safari 17+: "ambient" mixes the beep with the music already playing instead of pausing it
+  // (the trade-off: like other ambient sounds, it follows the silent switch).
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = 'playback';
-  audio.current ??= new AudioContext();
-  void audio.current.resume();
+  if (session) session.type = 'ambient';
+  const context = (audio.current ??= new AudioContext());
+  // Started during the tap (iPhones require it once), then paused between beeps so the app
+  // does not hold the phone's audio.
+  void context.resume().then(() => context.suspend());
 }
 
 /** Vibrates (Android) and plays two short beeps. */
 function signalEnd(audio: AudioContext | null) {
   navigator.vibrate?.([200, 100, 200]);
   if (!audio) return;
-  void audio.resume(); // suspended when the app went to the background
-  [0, 0.25].forEach(delay => {
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.frequency.value = 880;
-    gain.gain.setValueAtTime(0.25, audio.currentTime + delay);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + delay + 0.18);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(audio.currentTime + delay);
-    oscillator.stop(audio.currentTime + delay + 0.2);
+  void audio.resume().then(() => {
+    [0, 0.25].forEach(delay => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.frequency.value = 880;
+      gain.gain.setValueAtTime(0.25, audio.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + delay + 0.18);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(audio.currentTime + delay);
+      oscillator.stop(audio.currentTime + delay + 0.2);
+    });
+    // Hand the audio back once the two beeps are over.
+    setTimeout(() => void audio.suspend(), 600);
   });
 }

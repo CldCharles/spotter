@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { findExercise } from '../../shared/catalog';
 import { MachineImage } from '../components/MachineImage';
 import { formatDuration, formatSets } from '../lib/format';
 import { MAX_SETS, type ActiveExercise, type DraftSet } from './activeWorkout';
 import { LastTimeHint } from './LastTimeHint';
-import { SetRow, type SetState } from './SetRow';
+import { SetRow } from './SetRow';
 
 interface ExerciseCardProps {
   exercise: ActiveExercise;
@@ -21,10 +22,11 @@ interface ExerciseCardProps {
 export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet, onReopenSet, onAddSet, onRemoveSet }: ExerciseCardProps) {
   const { plan, sets } = exercise;
   const info = findExercise(plan.exerciseId);
-  const doneSets = sets.filter(set => set.done);
+  const doneSets = sets.filter(set => set.done).map(set => ({ weight: set.weight ?? 0, reps: set.reps }));
   const finished = doneSets.length === sets.length;
-  const nextSet = sets.findIndex(set => !set.done);
-  const stateOf = (index: number): SetState => (sets[index]!.done ? 'done' : index === nextSet ? 'next' : 'later');
+  // The set chosen by touching it, otherwise the next one to do.
+  const [chosenSet, setChosenSet] = useState<number | null>(null);
+  const openSet = chosenSet !== null && chosenSet < sets.length ? chosenSet : sets.findIndex(set => !set.done);
   const target = `${plan.sets} × ${plan.repsMin === plan.repsMax ? plan.repsMin : `${plan.repsMin}–${plan.repsMax}`}`;
 
   if (!open) {
@@ -57,12 +59,14 @@ export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet,
             <SetRow
               number={index + 1}
               set={set}
-              state={stateOf(index)}
+              open={index === openSet}
               equipment={info?.equipment ?? 'stack'}
               restSeconds={plan.restSeconds}
+              onOpen={() => setChosenSet(index)}
               onChange={changes => onEditSet(index, changes)}
-              onComplete={() => onCompleteSet(index)}
-              onReopen={() => onReopenSet(index)}
+              onComplete={() => { onCompleteSet(index); setChosenSet(null); }}
+              onReopen={() => { onReopenSet(index); setChosenSet(index); }}
+              onClose={() => setChosenSet(null)}
             />
           </li>
         ))}

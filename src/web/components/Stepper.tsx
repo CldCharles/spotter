@@ -3,7 +3,8 @@ import { Minus, Plus } from 'lucide-react';
 
 interface StepperProps {
   label: string;
-  value: number;
+  /** Null shows an empty field (nothing entered yet). */
+  value: number | null;
   step: number;
   min?: number;
   max?: number;
@@ -28,7 +29,7 @@ export function Stepper({ label, value, step, min = 0, max = 999, integer = fals
 
   return (
     <div className="flex items-center rounded-xl bg-raised">
-      <button type="button" aria-label={`${label} : moins ${step}`} className="grid size-12 shrink-0 place-items-center text-muted active:text-text" onClick={() => onChange(clamp(value - step))}>
+      <button type="button" aria-label={`${label} : moins ${step}`} className="grid size-12 shrink-0 place-items-center text-muted active:text-text" onClick={() => onChange(clamp((value ?? step) - step))}>
         <Minus size={20} />
       </button>
       <label className="min-w-0 flex-1">
@@ -36,15 +37,16 @@ export function Stepper({ label, value, step, min = 0, max = 999, integer = fals
         <input
           type="text"
           inputMode={integer ? 'numeric' : 'decimal'}
-          value={draft ?? String(value).replace('.', ',')}
+          value={draft ?? (value === null ? '' : String(value).replace('.', ','))}
+          placeholder="—"
           onFocus={event => event.target.select()}
           onChange={event => type(event.target.value)}
           onBlur={() => setDraft(null)}
           onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
-          className="w-full bg-transparent text-center text-xl font-semibold tabular-nums outline-none"
+          className="w-full bg-transparent text-center text-xl font-semibold tabular-nums outline-none placeholder:text-muted"
         />
       </label>
-      <button type="button" aria-label={`${label} : plus ${step}`} className="grid size-12 shrink-0 place-items-center text-muted active:text-text" onClick={() => onChange(clamp(value + step))}>
+      <button type="button" aria-label={`${label} : plus ${step}`} className="grid size-12 shrink-0 place-items-center text-muted active:text-text" onClick={() => onChange(clamp((value ?? 0) + step))}>
         <Plus size={20} />
       </button>
     </div>
