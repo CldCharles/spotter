@@ -79,14 +79,30 @@ Pour chaque exercice, une fourchette de répétitions (par exemple 8 à 12) :
 
 Les séries d’échauffement, plus légères, sont ignorées.
 
+### Comptes et invitations
+
+- Le compte **propriétaire** est créé en ligne de commande (`npm run user:setup`).
+- Les autres rejoignent l’app **sur invitation** : le propriétaire crée un code à usage unique
+  dans « Mon compte » et l’envoie (lien `/inscription?code=…`). Le nombre de comptes est plafonné
+  (`MAX_USERS`, 20 par défaut) et la page d’inscription affiche les places restantes.
+- Chaque programme, séance et mesure appartient à un utilisateur. Toutes les requêtes sont
+  limitées à l’utilisateur connecté. Un identifiant appartenant à un autre utilisateur donne
+  une erreur 404 : la ligne n’est ni lue, ni écrasée, ni supprimée (`test/accounts.test.ts`).
+- Sur le téléphone, les données locales sont rangées par utilisateur (`spotter.u3.outbox`…) :
+  sur un téléphone partagé, une séance n’est jamais envoyée avec la session d’un autre.
+- « Mon compte » : changer de mot de passe (les autres appareils sont déconnectés), supprimer
+  son compte (toutes les données partent avec, par les clés étrangères de la base). Le compte
+  propriétaire ne peut pas être supprimé.
+- Notice de confidentialité (`/confidentialite`), acceptée à l’inscription.
+
 ### Sécurité
 
-- Un seul compte, créé en ligne de commande. Mot de passe haché avec scrypt.
+- Mots de passe hachés avec scrypt, codes d’invitation stockés sous forme d’empreinte.
 - Session dans un cookie `HttpOnly`, `Secure`, `SameSite=Strict`. La base ne garde que
   l’empreinte SHA-256 du jeton.
 - Écritures refusées si l’en-tête `Origin` n’est pas celui du site (CSRF).
-- Connexions vérifiées une par une (scrypt utilise 32 Mo) ; 10 échecs en 15 minutes par adresse,
-  50 au total : blocage temporaire.
+- Connexions et inscriptions vérifiées une par une (scrypt utilise 32 Mo) ; 10 échecs en 15 minutes
+  par adresse, 50 au total : blocage temporaire. Un mauvais code d’invitation compte comme un échec.
 - Toute écriture est validée par les schémas Zod (champs inconnus refusés, exercices du catalogue
   uniquement).
 - En-têtes de sécurité (CSP stricte, HSTS) avec Helmet.

@@ -8,6 +8,8 @@ export interface Config {
   databasePath: string;
   /** Exact public origin (https://gym.example.com). Writes from any other origin are refused. */
   publicOrigin: string;
+  /** Maximum number of accounts, owner included. */
+  maxUsers: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -20,5 +22,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: Number(env.PORT ?? 3010),
     databasePath: env.DATABASE_PATH ?? fileURLToPath(new URL('../../data/spotter.sqlite', import.meta.url)),
     publicOrigin,
+    maxUsers: Number(env.MAX_USERS ?? 20),
   };
 }

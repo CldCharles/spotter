@@ -39,9 +39,15 @@ function without<T extends { id: string }>(list: T[], id: string): T[] {
 }
 
 export const demoApi: Api = {
-  me: async () => ({ username: 'Invité' }),
+  me: async () => ({ id: 0, username: 'Invité', isOwner: false }),
   login: async () => undefined,
   logout: async () => undefined, // leaving the demo clears the whole tab storage
+  // Accounts are real things: none of this exists in the demo.
+  signup: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  seats: async () => ({ used: 0, max: 0 }),
+  changePassword: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  deleteAccount: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  createInvitation: async () => { throw new ApiError(403, 'DEMO_MODE'); },
 
   programs: async () => [...read().programs].sort(byName),
   saveProgram: async (id, input) => {

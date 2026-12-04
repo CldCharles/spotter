@@ -1,5 +1,6 @@
 import type {
-  BodyData, BodyProfile, LastPerformance, Measurement, MeasurementInput, Program, ProgramInput, Workout, WorkoutInput,
+  BodyData, BodyProfile, CurrentUser, LastPerformance, Measurement, MeasurementInput, Program, ProgramInput, Seats,
+  Workout, WorkoutInput,
 } from '../../shared/schemas';
 
 // Client for the Spotter API. Every call sends the session cookie automatically (same origin)
@@ -21,6 +22,7 @@ export const SESSION_EXPIRED = 'spotter:session-expired';
 /** A short French explanation of why a call failed, for the person using the app. */
 export function describeError(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Pas de réponse du serveur : vérifie ta connexion et réessaie.';
+  if (error.code === 'DEMO_MODE') return 'Indisponible en mode démo.';
   if (error.status === 401) return 'Session expirée : reconnecte-toi.';
   if (error.status >= 500) return `Le serveur ne répond pas (erreur ${error.status}). Réessaie dans un instant.`;
   return `Requête refusée (erreur ${error.status}, ${error.code}).`;
@@ -44,9 +46,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 const httpApi = {
-  me: () => request<{ username: string }>('GET', '/auth/me'),
+  me: () => request<CurrentUser>('GET', '/auth/me'),
   login: (username: string, password: string) => request<void>('POST', '/auth/login', { username, password }),
   logout: () => request<void>('POST', '/auth/logout'),
+  signup: (code: string, username: string, password: string) =>
+    request<void>('POST', '/auth/signup', { code, username, password, consent: true }),
+  seats: () => request<Seats>('GET', '/auth/seats'),
+
+  changePassword: (current: string, next: string) => request<void>('PUT', '/account/password', { current, next }),
+  deleteAccount: (password: string) => request<void>('DELETE', '/account', { password }),
+  createInvitation: () => request<{ code: string; seats: Seats }>('POST', '/account/invitations'),
 
   programs: () => request<Program[]>('GET', '/programs'),
   saveProgram: (id: string, program: ProgramInput) => request<Program>('PUT', `/programs/${id}`, program),

@@ -43,6 +43,83 @@ const MIGRATIONS = [
      waist_cm REAL
    );
    CREATE INDEX body_measurements_by_date ON body_measurements (date DESC);`,
+  // v3: several users. Every row now belongs to a user; the existing account becomes the owner
+  // (id 1) and keeps all its data. Tables are rebuilt because SQLite cannot add a foreign key.
+  `CREATE TABLE users (
+     id INTEGER PRIMARY KEY,
+     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+     password_hash TEXT NOT NULL,
+     is_owner INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     consented_at TEXT
+   );
+   INSERT INTO users (id, username, password_hash, is_owner, created_at)
+     SELECT 1, username, password_hash, 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM user;
+   DROP TABLE user;
+
+   CREATE TABLE sessions_v3 (
+     token_hash TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     expires_at INTEGER NOT NULL
+   );
+   INSERT INTO sessions_v3 SELECT token_hash, 1, expires_at FROM sessions WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   DROP TABLE sessions;
+   ALTER TABLE sessions_v3 RENAME TO sessions;
+
+   CREATE TABLE programs_v3 (
+     id TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     name TEXT NOT NULL,
+     exercises TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   INSERT INTO programs_v3 SELECT id, 1, name, exercises, updated_at FROM programs WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   DROP TABLE programs;
+   ALTER TABLE programs_v3 RENAME TO programs;
+   CREATE INDEX programs_by_user ON programs (user_id);
+
+   CREATE TABLE workouts_v3 (
+     id TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     program_id TEXT,
+     program_name TEXT NOT NULL,
+     started_at TEXT NOT NULL,
+     finished_at TEXT NOT NULL,
+     exercises TEXT NOT NULL
+   );
+   INSERT INTO workouts_v3 SELECT id, 1, program_id, program_name, started_at, finished_at, exercises FROM workouts WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   DROP TABLE workouts;
+   ALTER TABLE workouts_v3 RENAME TO workouts;
+   CREATE INDEX workouts_by_user_date ON workouts (user_id, finished_at DESC);
+
+   CREATE TABLE body_profile_v3 (
+     user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+     height_cm REAL,
+     birth_date TEXT
+   );
+   INSERT INTO body_profile_v3 SELECT 1, height_cm, birth_date FROM body_profile WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   DROP TABLE body_profile;
+   ALTER TABLE body_profile_v3 RENAME TO body_profile;
+
+   CREATE TABLE body_measurements_v3 (
+     id TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     date TEXT NOT NULL,
+     weight_kg REAL NOT NULL,
+     body_fat_percent REAL,
+     waist_cm REAL
+   );
+   INSERT INTO body_measurements_v3 SELECT id, 1, date, weight_kg, body_fat_percent, waist_cm FROM body_measurements WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   DROP TABLE body_measurements;
+   ALTER TABLE body_measurements_v3 RENAME TO body_measurements;
+   CREATE INDEX body_measurements_by_user_date ON body_measurements (user_id, date DESC);
+
+   CREATE TABLE invitations (
+     code_hash TEXT PRIMARY KEY,
+     created_at TEXT NOT NULL,
+     used_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
+     used_at TEXT
+   );`,
 ];
 
 export function openDatabase(path: string): Db {

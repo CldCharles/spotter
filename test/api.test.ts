@@ -8,7 +8,7 @@ import { createTrainingRepository } from '../src/server/training/repository';
 import { createBodyRepository } from '../src/server/body/repository';
 
 const ORIGIN = 'https://gym.example.com';
-const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN };
+const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3 };
 const PROGRAM_ID = '2b9a6c1e-8f0d-4a4e-9a51-0c8f6f0e7a10';
 const WORKOUT_ID = '9d2f0b1a-3c4e-4f5a-8b6c-7d8e9f0a1b2c';
 
@@ -23,12 +23,12 @@ const workout = {
 
 async function setup() {
   const db = openDatabase(':memory:');
-  const auth = createAuthService(db);
-  await auth.setUser('charles', 'un-mot-de-passe-solide');
+  const auth = createAuthService(db, { maxUsers: config.maxUsers });
+  await auth.setOwner('charles', 'un-mot-de-passe-solide');
   const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db) });
   const agent = request.agent(app);
   await agent.post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: 'un-mot-de-passe-solide' }).expect(204);
-  return { app, agent };
+  return { app, agent, auth };
 }
 
 describe('API', () => {

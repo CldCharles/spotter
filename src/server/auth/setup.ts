@@ -5,7 +5,7 @@ import { loadConfig } from '../config.js';
 import { openDatabase } from '../database.js';
 import { createAuthService } from './service.js';
 
-// Creates or replaces the single account. Interactive terminal only: the password is typed
+// Creates the owner account, or replaces its credentials. Interactive terminal only: the password is typed
 // with echo turned off and never appears in the shell history or the process list.
 
 if (!stdin.isTTY || !stdout.isTTY) throw new Error('Lancer cette commande dans un terminal interactif.');
@@ -30,14 +30,14 @@ async function askHidden(question: string) {
 }
 
 const db = openDatabase(loadConfig().databasePath);
-const auth = createAuthService(db);
+const auth = createAuthService(db, { maxUsers: loadConfig().maxUsers });
 try {
-  if (auth.hasUser()) console.log('Un compte existe déjà : il sera remplacé et tous les appareils seront déconnectés.');
+  if (auth.hasOwner()) console.log('Le compte propriétaire existe déjà : ses identifiants seront remplacés et ses appareils déconnectés.');
   const username = (await reader.question('Identifiant : ')).trim();
   if (!username) throw new Error('Identifiant vide.');
   const password = await askHidden('Mot de passe (12 caractères minimum) : ');
   if (password !== await askHidden('Confirmer le mot de passe : ')) throw new Error('Les mots de passe ne correspondent pas.');
-  await auth.setUser(username, password);
+  await auth.setOwner(username, password);
   console.log('Compte enregistré.');
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Création impossible.');

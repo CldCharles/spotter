@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react';
+import { PageHeader } from '../components/PageHeader';
+
+// Privacy notice, shown before sign-up and reachable from the account page.
+
+export function PrivacyPage() {
+  return (
+    <>
+      <PageHeader title="Confidentialité" back="/" />
+      <div className="space-y-5 text-[15px] leading-relaxed">
+        <Section title="Qui gère tes données">
+          Spotter est une application personnelle, ouverte sur invitation. Son propriétaire en est le seul
+          responsable ; il est joignable via <a className="text-accent underline" href="https://joglapv.com">joglapv.com</a>.
+        </Section>
+        <Section title="Ce qui est enregistré">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Ton identifiant et ton mot de passe, gardé uniquement sous forme d’empreinte illisible.</li>
+            <li>Tes programmes et tes séances : exercices, charges, répétitions, dates.</li>
+            <li>Si tu les saisis : taille, date de naissance, poids, masse grasse, tour de taille.</li>
+          </ul>
+        </Section>
+        <Section title="Pourquoi">
+          Uniquement pour faire fonctionner ton carnet d’entraînement. Pas de publicité, pas de revente, pas de
+          partage avec d’autres utilisateurs ni avec des tiers, pas d’outil de suivi ou de mesure d’audience.
+        </Section>
+        <Section title="Où et combien de temps">
+          Les données sont hébergées chez Amazon Web Services (Amazon Lightsail) à Stockholm, en Suède. Elles sont
+          gardées tant que ton compte existe. Les sauvegardes de la base sont conservées 14 jours au plus.
+        </Section>
+        <Section title="Cookies">
+          Un seul cookie, indispensable : celui de ta session de connexion. Il n’est lisible que par ce site.
+        </Section>
+        <Section title="Tes droits">
+          Tu peux consulter et corriger tes données dans l’app à tout moment. « Mon compte → Supprimer mon compte »
+          efface immédiatement ton compte et toutes tes données (les sauvegardes disparaissent sous 14 jours). Pour
+          toute autre demande, contacte le propriétaire.
+        </Section>
+      </div>
+    </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">{title}</h2>
+      <div className="text-muted">{children}</div>
+    </section>
+  );
+}

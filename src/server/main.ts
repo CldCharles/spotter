@@ -9,7 +9,7 @@ import { createBodyRepository } from './body/repository.js';
 
 const config = loadConfig();
 const db = openDatabase(config.databasePath);
-const auth = createAuthService(db);
+const auth = createAuthService(db, { maxUsers: config.maxUsers });
 const webDirectory = fileURLToPath(new URL('../web', import.meta.url));
 
 const app = createApp({
@@ -20,7 +20,7 @@ const app = createApp({
   webDirectory: config.production && existsSync(webDirectory) ? webDirectory : undefined,
 });
 
-if (!auth.hasUser()) console.warn('Aucun compte : lancer « npm run user:setup » pour en créer un.');
+if (!auth.hasOwner()) console.warn('Aucun compte : lancer « npm run user:setup » pour en créer un.');
 
 const server = app.listen(config.port, config.host, () => {
   console.log(`Spotter écoute sur http://${config.host}:${config.port}`);

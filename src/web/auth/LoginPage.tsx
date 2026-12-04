@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { ApiError } from '../lib/api';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
@@ -39,6 +40,7 @@ export function LoginPage() {
         {error && <Message tone="error">{error}</Message>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
       </form>
+      <Link to="/inscription" className="mt-4 block text-center text-sm text-accent underline">J’ai un code d’invitation</Link>
       <div className="mt-8 space-y-2 border-t border-line pt-6 text-center">
         <Button className="w-full" onClick={startDemo}>Essayer la démo</Button>
         <p className="text-sm text-muted">Sans compte, avec des données fictives. Rien n’est envoyé au serveur.</p>

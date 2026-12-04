@@ -1,0 +1,145 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { Copy, LogOut, Share2, UserPlus } from 'lucide-react';
+import type { Seats } from '../../shared/schemas';
+import { useAuth } from '../auth/AuthContext';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Message } from '../components/Message';
+import { PageHeader } from '../components/PageHeader';
+import { api, ApiError, describeError } from '../lib/api';
+
+const field = 'min-h-12 w-full rounded-xl bg-raised px-4 outline-none placeholder:text-muted';
+const explain = (failure: unknown) =>
+  failure instanceof ApiError && failure.code === 'INVALID_CREDENTIALS' ? 'Mot de passe actuel incorrect.' : describeError(failure);
+
+export function AccountPage() {
+  const { state, logout } = useAuth();
+  if (state.status !== 'signed-in') return null;
+  const { user, demo } = state;
+
+  return (
+    <>
+      <PageHeader title="Mon compte" subtitle={user.isOwner ? `${user.username} · propriétaire` : user.username} back="/" />
+      <div className="space-y-4">
+        {user.isOwner && <Invitations />}
+        <PasswordForm />
+        <div className="grid gap-2">
+          <Link to="/confidentialite" className="rounded-2xl bg-surface p-4 text-sm">Notice de confidentialité</Link>
+          <Button onClick={() => void logout()}><LogOut size={18} /> Se déconnecter</Button>
+        </div>
+        {!user.isOwner && !demo && <DeleteAccount />}
+      </div>
+    </>
+  );
+}
+
+/** Owner only: places left, and a single-use invitation link to send to a friend. */
+function Invitations() {
+  const [seats, setSeats] = useState<Seats | null>(null);
+  const [invitation, setInvitation] = useState<{ code: string; link: string } | null>(null);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => { api.seats().then(setSeats).catch(() => undefined); }, []);
+
+  async function create() {
+    setMessage('');
+    try {
+      const { code, seats: updated } = await api.createInvitation();
+      setInvitation({ code, link: `${location.origin}/inscription?code=${code}` });
+      setSeats(updated);
+    } catch (failure) {
+      setMessage(describeError(failure));
+    }
+  }
+
+  async function share() {
+    if (!invitation) return;
+    const text = `Rejoins-moi sur Spotter, mon carnet d’entraînement : ${invitation.link}`;
+    if (navigator.share) await navigator.share({ title: 'Invitation Spotter', text }).catch(() => undefined);
+    else await navigator.clipboard.writeText(text).then(() => setMessage('Lien copié.'), () => setMessage(text));
+  }
+
+  const full = seats !== null && seats.used >= seats.max;
+  return (
+    <Card title="Inviter des amis">
+      <p className="mb-3 text-sm text-muted">
+        {seats ? `${seats.used} compte${seats.used > 1 ? 's' : ''} sur ${seats.max}.` : '…'} Chaque invitation sert une seule fois.
+      </p>
+      {invitation && (
+        <div className="mb-3 space-y-2 rounded-xl bg-accent-soft p-3">
+          <p className="text-center text-2xl font-bold tracking-widest text-accent">{invitation.code}</p>
+          <p className="break-all text-center text-xs text-muted">{invitation.link}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={() => void share()}><Share2 size={18} /> Partager</Button>
+            <Button onClick={() => void navigator.clipboard.writeText(invitation.link).then(() => setMessage('Lien copié.'))}><Copy size={18} /> Copier</Button>
+          </div>
+          <p className="text-xs text-muted">Note-le maintenant : le code n’est plus affiché ensuite.</p>
+        </div>
+      )}
+      {message && <p role="status" className="mb-3 text-sm text-muted">{message}</p>}
+      <Button variant="primary" className="w-full" onClick={() => void create()} disabled={full}>
+        <UserPlus size={18} /> {full ? 'Plus de place disponible' : 'Créer une invitation'}
+      </Button>
+    </Card>
+  );
+}
+
+function PasswordForm() {
+  const [message, setMessage] = useState<{ tone: 'muted' | 'error'; text: string } | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const next = String(data.get('next'));
+    if (next !== String(data.get('confirmation'))) { setMessage({ tone: 'error', text: 'Les deux mots de passe ne correspondent pas.' }); return; }
+    try {
+      await api.changePassword(String(data.get('current')), next);
+      form.reset();
+      setMessage({ tone: 'muted', text: 'Mot de passe changé. Tes autres appareils sont déconnectés.' });
+    } catch (failure) {
+      setMessage({ tone: 'error', text: explain(failure) });
+    }
+  }
+
+  return (
+    <Card title="Changer de mot de passe">
+      <form onSubmit={submit} className="space-y-2">
+        <input name="current" type="password" required autoComplete="current-password" placeholder="Mot de passe actuel" className={field} />
+        <input name="next" type="password" required minLength={12} autoComplete="new-password" placeholder="Nouveau (12 caractères minimum)" className={field} />
+        <input name="confirmation" type="password" required minLength={12} autoComplete="new-password" placeholder="Confirmer le nouveau" className={field} />
+        {message && <Message tone={message.tone}>{message.text}</Message>}
+        <Button type="submit" className="w-full">Changer</Button>
+      </form>
+    </Card>
+  );
+}
+
+/** Deletes the account and all its data, after the password and a confirmation. */
+function DeleteAccount() {
+  const { forget } = useAuth();
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!window.confirm('Supprimer définitivement ton compte, tes programmes, tes séances et tes mesures ?')) return;
+    try {
+      await api.deleteAccount(String(new FormData(event.currentTarget).get('password')));
+      forget();
+    } catch (failure) {
+      setError(explain(failure));
+    }
+  }
+
+  return (
+    <Card title="Supprimer mon compte">
+      <form onSubmit={submit} className="space-y-2">
+        <p className="text-sm text-muted">Efface immédiatement ton compte et toutes tes données. Impossible à annuler.</p>
+        <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe" className={field} />
+        {error && <Message tone="error">{error}</Message>}
+        <Button type="submit" variant="danger" className="w-full">Supprimer mon compte</Button>
+      </form>
+    </Card>
+  );
+}

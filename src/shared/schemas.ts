@@ -52,6 +52,25 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(256),
 }).strict();
 
+const newPassword = z.string().min(12, 'Au moins 12 caractères.').max(256);
+
+export const signupSchema = z.object({
+  code: z.string().trim().min(1).max(32),
+  username: z.string().trim().regex(/^[\p{L}\p{N}._-]{3,32}$/u, '3 à 32 lettres, chiffres, points, tirets.'),
+  password: newPassword,
+  /** Acceptance of the privacy notice, required to create an account. */
+  consent: z.literal(true),
+}).strict();
+
+export const changePasswordSchema = z.object({
+  current: z.string().min(1).max(256),
+  next: newPassword,
+}).strict();
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1).max(256),
+}).strict();
+
 export type PlannedExercise = z.infer<typeof plannedExerciseSchema>;
 export type ProgramInput = z.infer<typeof programInputSchema>;
 export type PerformedSet = z.infer<typeof performedSetSchema>;
@@ -82,4 +101,15 @@ export interface BodyData {
   profile: BodyProfile;
   /** Most recent first. */
   measurements: Measurement[];
+}
+
+export interface CurrentUser {
+  id: number;
+  username: string;
+  isOwner: boolean;
+}
+
+export interface Seats {
+  used: number;
+  max: number;
 }

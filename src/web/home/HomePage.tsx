@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { CloudOff, LogOut, Play } from 'lucide-react';
+import { CloudOff, Play, UserRound } from 'lucide-react';
 import type { Program } from '../../shared/schemas';
-import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/Avatar';
 import { buttonClass } from '../components/Button';
 import { LoadError } from '../components/LoadError';
@@ -19,7 +18,6 @@ import { useWorkout } from '../workout/WorkoutContext';
 
 export function HomePage() {
   const { workout, pendingCount, sync } = useWorkout();
-  const { logout } = useAuth();
 
   return (
     <>
@@ -27,7 +25,7 @@ export function HomePage() {
         title="Spotter"
         subtitle="Gymbox Sinchon 1"
         leading={<Avatar pose="wave" className="-my-2 size-16 shrink-0" />}
-        action={<button type="button" aria-label="Se déconnecter" onClick={() => { if (window.confirm('Se déconnecter ?')) void logout(); }} className="grid size-12 place-items-center text-muted"><LogOut size={20} /></button>}
+        action={<Link to="/compte" aria-label="Mon compte" className="grid size-12 place-items-center text-muted"><UserRound size={22} /></Link>}
       />
 
       {pendingCount > 0 && (
