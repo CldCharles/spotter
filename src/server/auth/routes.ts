@@ -1,6 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { parseCookie } from 'cookie';
-import { changePasswordSchema, deleteAccountSchema, loginSchema, signupSchema, type CurrentUser } from '../../shared/schemas.js';
+import { changePasswordSchema, deleteAccountSchema, gymSchema, loginSchema, signupSchema, type CurrentUser } from '../../shared/schemas.js';
 import { AuthError, SESSION_DAYS, type AuthService } from './service.js';
 
 const COOKIE = 'spotter_session';
@@ -65,6 +65,12 @@ export function accountRoutes(auth: AuthService) {
     const { password } = deleteAccountSchema.parse(request.body);
     await auth.deleteAccount(currentUser(response).id, password);
     response.clearCookie(COOKIE, { path: '/api' }).status(204).end();
+  });
+
+  router.put('/account/gym', (request, response) => {
+    const { gym } = gymSchema.parse(request.body);
+    auth.setGym(currentUser(response).id, gym);
+    response.json({ ...currentUser(response), gym });
   });
 
   router.post('/account/invitations', (_request, response) => {

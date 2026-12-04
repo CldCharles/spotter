@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Trophy } from 'lucide-react';
-import { findExercise } from '../../shared/catalog';
+import { useExercises } from '../exercises/ExercisesContext';
 import type { Workout } from '../../shared/schemas';
 import { exerciseProgress, localDateKey, personalRecords, startOfWeek, workoutsPerWeek } from '../../shared/stats';
 import { Card, Tile } from '../components/Card';
@@ -14,7 +14,6 @@ import { useResource } from '../lib/useResource';
 import { WeeklyBars } from './WeeklyBars';
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
-const exerciseName = (id: string) => findExercise(id)?.name ?? id;
 
 export function StatsPage() {
   const { resource, reload } = useResource(api.workouts);
@@ -31,6 +30,8 @@ export function StatsPage() {
 }
 
 function Stats({ workouts }: { workouts: Workout[] }) {
+  const { find, equipmentOf } = useExercises();
+  const exerciseName = (id: string) => find(id)?.name ?? id;
   const today = new Date();
   const thisWeek = localDateKey(startOfWeek(today));
   const thisMonth = localDateKey(today).slice(0, 7);
@@ -57,7 +58,7 @@ function Stats({ workouts }: { workouts: Workout[] }) {
               <Trophy size={16} className="shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{exerciseName(record.exerciseId)}</span>
               <span className="shrink-0 text-right tabular-nums">
-                {formatLoad(record.set.weight, findExercise(record.exerciseId)?.equipment === 'bodyweight')} × {record.set.reps}
+                {formatLoad(record.set.weight, equipmentOf(record.exerciseId) === 'bodyweight')} × {record.set.reps}
                 <span className="block text-xs text-muted">{shortDate.format(new Date(record.date))}</span>
               </span>
             </li>
@@ -70,9 +71,11 @@ function Stats({ workouts }: { workouts: Workout[] }) {
 
 /** Progress curve of one exercise, chosen in a list of the exercises already done. */
 function ExerciseProgress({ workouts, exerciseIds }: { workouts: Workout[]; exerciseIds: string[] }) {
+  const { find, equipmentOf } = useExercises();
+  const exerciseName = (id: string) => find(id)?.name ?? id;
   const [exerciseId, setExerciseId] = useState(exerciseIds[0] ?? '');
   const points = exerciseProgress(workouts, exerciseId);
-  const bodyweight = findExercise(exerciseId)?.equipment === 'bodyweight';
+  const bodyweight = equipmentOf(exerciseId) === 'bodyweight';
   const unit = bodyweight ? 'répétitions max' : '1RM estimé';
 
   return (

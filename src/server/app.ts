@@ -7,6 +7,8 @@ import type { TrainingRepository } from './training/repository.js';
 import { trainingRoutes } from './training/routes.js';
 import type { BodyRepository } from './body/repository.js';
 import { bodyRoutes } from './body/routes.js';
+import type { ExerciseRepository } from './exercises/repository.js';
+import { exerciseRoutes } from './exercises/routes.js';
 import type { Config } from './config.js';
 import { MACHINE_IMAGE_ORIGINS } from '../shared/machine-images.js';
 
@@ -15,11 +17,12 @@ interface Dependencies {
   auth: AuthService;
   training: TrainingRepository;
   body: BodyRepository;
+  exercises: ExerciseRepository;
   /** Built front-end (dist/web), served in production. */
   webDirectory?: string;
 }
 
-export function createApp({ config, auth, training, body, webDirectory }: Dependencies) {
+export function createApp({ config, auth, training, body, exercises, webDirectory }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback'); // Caddy runs on the same machine
@@ -34,7 +37,7 @@ export function createApp({ config, auth, training, body, webDirectory }: Depend
   app.use('/api', (_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
   app.get('/api/health', (_request, response) => { response.json({ status: 'ok' }); });
   app.use('/api/auth', authRoutes(auth, config.production));
-  app.use('/api', requireUser(auth), accountRoutes(auth), trainingRoutes(training), bodyRoutes(body));
+  app.use('/api', requireUser(auth), accountRoutes(auth), trainingRoutes(training, exercises), bodyRoutes(body), exerciseRoutes(exercises));
   app.use('/api', (_request, response) => { response.status(404).json({ error: 'NOT_FOUND' }); });
 
   if (webDirectory) serveWeb(app, webDirectory);

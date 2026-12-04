@@ -1,0 +1,82 @@
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { catalogFor, findExercise, SINCHON_NOTES, type Equipment, type Exercise, type GymId, type Pattern } from '../../shared/catalog';
+import { machineImage } from '../../shared/machine-images';
+import { CUSTOM_PREFIX, type CustomExercise, type CustomExerciseInput } from '../../shared/schemas';
+import { api } from '../lib/api';
+import { readJson, writeJson } from '../lib/storage';
+
+// The exercises a user works with: the catalog for their gym, plus the exercises they created.
+// Screens ask this context instead of the catalog, so a custom exercise shows up everywhere
+// (programs, workouts, history, stats) like any other.
+
+/** A catalog or custom exercise, as screens use it. */
+export interface ExerciseInfo extends Omit<Exercise, 'pattern'> {
+  pattern: Pattern | null;
+  custom?: true;
+}
+
+interface ExercisesValue {
+  /** Exercises to choose from: the user's gym catalog, then their own. */
+  choices: ExerciseInfo[];
+  custom: CustomExercise[];
+  /** Any exercise by id, including those of another gym found in an old workout. */
+  find: (id: string) => ExerciseInfo | undefined;
+  equipmentOf: (id: string) => Equipment;
+  /** Where to find it in the user's gym (brand, equipment), if known. */
+  note: (id: string) => string | undefined;
+  /** Gymbox photos are shown to its members, and for its own machines. */
+  showImage: (id: string) => boolean;
+  saveCustom: (input: CustomExerciseInput, id?: string) => Promise<CustomExercise>;
+  removeCustom: (id: string) => Promise<void>;
+}
+
+const KEY = 'spotter.exercises';
+const ExercisesContext = createContext<ExercisesValue | null>(null);
+
+const toInfo = (exercise: CustomExercise): ExerciseInfo => ({ ...exercise, custom: true });
+
+export function ExercisesProvider({ gym, children }: { gym: GymId | null; children: ReactNode }) {
+  // Kept on the phone too, so custom exercises keep their names without a signal.
+  const [custom, setCustom] = useState<CustomExercise[]>(() => readJson<CustomExercise[]>(KEY, []));
+
+  const store = useCallback((list: CustomExercise[]) => {
+    setCustom(list);
+    writeJson(KEY, list);
+  }, []);
+
+  useEffect(() => { api.customExercises().then(store).catch(() => undefined); }, [store]);
+
+  const value = useMemo<ExercisesValue>(() => {
+    const byId = new Map(custom.map(exercise => [exercise.id, toInfo(exercise)]));
+    const find = (id: string): ExerciseInfo | undefined => byId.get(id) ?? findExercise(id);
+    return {
+      choices: [...catalogFor(gym), ...custom.map(toInfo)],
+      custom,
+      find,
+      equipmentOf: id => find(id)?.equipment ?? 'other',
+      note: id => {
+        const exercise = find(id);
+        if (exercise?.gym) return exercise.machine;
+        return gym === 'gymbox-sinchon-1' ? SINCHON_NOTES[id] : undefined;
+      },
+      showImage: id => !!machineImage(id) && (!!findExercise(id)?.gym || gym === 'gymbox-sinchon-1'),
+      saveCustom: async (input, id = `${CUSTOM_PREFIX}${crypto.randomUUID()}`) => {
+        const saved = await api.saveCustomExercise(id, input);
+        store([...custom.filter(exercise => exercise.id !== id), saved]);
+        return saved;
+      },
+      removeCustom: async id => {
+        await api.deleteCustomExercise(id);
+        store(custom.filter(exercise => exercise.id !== id));
+      },
+    };
+  }, [custom, gym, store]);
+
+  return <ExercisesContext value={value}>{children}</ExercisesContext>;
+}
+
+export function useExercises() {
+  const context = use(ExercisesContext);
+  if (!context) throw new Error('useExercises doit être utilisé dans <ExercisesProvider>.');
+  return context;
+}

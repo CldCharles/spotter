@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Plus } from 'lucide-react';
-import type { Exercise } from '../../shared/catalog';
+import type { ExerciseInfo } from '../exercises/ExercisesContext';
 import type { PlannedExercise, Program } from '../../shared/schemas';
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
@@ -52,7 +52,7 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
       return next;
     });
 
-  function add(exercise: Exercise) {
+  function add(exercise: ExerciseInfo) {
     setExercises(list => [...list, { exerciseId: exercise.id, ...DEFAULT_PLAN }]);
     setPicking(false);
   }

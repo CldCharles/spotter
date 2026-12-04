@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { readJson, writeJson } from '../lib/storage';
 import { createWorkout, toWorkoutInput, workoutReducer, type ActiveWorkout, type WorkoutAction } from './activeWorkout';
 import { addToOutbox, flushOutbox, pendingWorkouts } from './outbox';
+import { useExercises } from '../exercises/ExercisesContext';
 
 // The workout in progress, shared by every screen. It is saved on the phone after each
 // change, so the app can be closed, reloaded or offline mid-session without losing a set.
@@ -27,6 +28,7 @@ interface WorkoutContextValue {
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 
 export function WorkoutProvider({ children }: { children: ReactNode }) {
+  const { equipmentOf } = useExercises();
   const [workout, dispatch] = useReducer(workoutReducer, null, () => readJson<ActiveWorkout | null>(KEY, null));
   const [pendingCount, setPendingCount] = useState(() => pendingWorkouts().length);
 
@@ -47,7 +49,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     start: async program => {
       // Without a connection, start anyway: only the "last time" hints are missing.
       const last = await api.lastPerformances().catch(() => ({}));
-      dispatch({ type: 'start', workout: createWorkout(program, last) });
+      dispatch({ type: 'start', workout: createWorkout(program, last, equipmentOf) });
     },
     update: action => dispatch(action),
     finish: async () => {
@@ -61,7 +63,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     },
     discard: () => dispatch({ type: 'end' }),
     sync,
-  }), [workout, pendingCount, sync]);
+  }), [workout, pendingCount, sync, equipmentOf]);
 
   return <WorkoutContext value={value}>{children}</WorkoutContext>;
 }

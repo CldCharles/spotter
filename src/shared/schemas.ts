@@ -1,9 +1,26 @@
 import { z } from 'zod';
-import { findExercise } from './catalog.js';
+import { EQUIPMENT, GYMS, MUSCLES, PATTERNS, findExercise, type GymId } from './catalog.js';
 
 // Data shared by the API and the app. The server validates every write with these schemas.
 
-const exerciseId = z.string().refine(id => findExercise(id) !== undefined, 'Exercice inconnu.');
+/** Exercises created by a user have ids "custom-<uuid>"; the server checks they are the user's. */
+export const CUSTOM_PREFIX = 'custom-';
+export const isCustomExercise = (id: string) => id.startsWith(CUSTOM_PREFIX);
+const customId = z.string().regex(/^custom-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+const exerciseId = z.string().refine(id => findExercise(id) !== undefined || customId.safeParse(id).success, 'Exercice inconnu.');
+
+export const customExerciseInputSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  muscle: z.enum(MUSCLES),
+  equipment: z.enum(EQUIPMENT),
+  pattern: z.enum(PATTERNS).nullable(),
+}).strict();
+
+export const gymSchema = z.object({
+  gym: z.enum(Object.keys(GYMS) as [GymId, ...GymId[]]).nullable(),
+}).strict();
+
+export const customIdSchema = customId;
 const isoDate = z.iso.datetime();
 
 export const plannedExerciseSchema = z.object({
@@ -78,6 +95,7 @@ export type PerformedSet = z.infer<typeof performedSetSchema>;
 export type WorkoutInput = z.infer<typeof workoutInputSchema>;
 export type BodyProfile = z.infer<typeof bodyProfileSchema>;
 export type MeasurementInput = z.infer<typeof measurementInputSchema>;
+export type CustomExerciseInput = z.infer<typeof customExerciseInputSchema>;
 
 export interface Program extends ProgramInput {
   id: string;
@@ -108,9 +126,15 @@ export interface CurrentUser {
   id: number;
   username: string;
   isOwner: boolean;
+  /** The user's gym: its machines are offered on top of the generic exercises. */
+  gym: GymId | null;
 }
 
 export interface Seats {
   used: number;
   max: number;
+}
+
+export interface CustomExercise extends CustomExerciseInput {
+  id: string;
 }

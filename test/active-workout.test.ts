@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Program } from '../src/shared/schemas';
+import { findExercise } from '../src/shared/catalog';
 import { createWorkout, currentExerciseIndex, toWorkoutInput, workoutReducer, type ActiveWorkout } from '../src/web/workout/activeWorkout';
 
 const program: Program = {
@@ -14,7 +15,7 @@ const program: Program = {
 
 function started(): ActiveWorkout {
   const last = { 'barbell-bench-press': { date: '2026-11-20T10:00:00.000Z', sets: [{ weight: 60, reps: 10 }, { weight: 60, reps: 10 }] } };
-  return createWorkout(program, last);
+  return createWorkout(program, last, id => findExercise(id)?.equipment ?? 'other');
 }
 
 describe('active workout', () => {

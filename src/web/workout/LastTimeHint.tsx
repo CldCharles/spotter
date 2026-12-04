@@ -1,5 +1,5 @@
 import { TrendingUp } from 'lucide-react';
-import { findExercise } from '../../shared/catalog';
+import { useExercises } from '../exercises/ExercisesContext';
 import type { SuggestionReason } from '../../shared/progression';
 import { formatLoad, formatSets } from '../lib/format';
 import type { ActiveExercise } from './activeWorkout';
@@ -13,7 +13,8 @@ const REASONS: Record<SuggestionReason, string> = {
 /** What was done last time, and the target for today. */
 export function LastTimeHint({ exercise }: { exercise: ActiveExercise }) {
   const { last, suggestion } = exercise;
-  const bodyweight = findExercise(exercise.plan.exerciseId)?.equipment === 'bodyweight';
+  const { equipmentOf } = useExercises();
+  const bodyweight = equipmentOf(exercise.plan.exerciseId) === 'bodyweight';
   if (!last) return <p className="text-sm text-muted">Première fois : choisis une charge confortable.</p>;
 
   return (

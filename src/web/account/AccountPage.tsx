@@ -2,6 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Copy, LogOut, Share2, UserPlus } from 'lucide-react';
 import type { Seats } from '../../shared/schemas';
+import { GYMS, type GymId } from '../../shared/catalog';
+import { useExercises } from '../exercises/ExercisesContext';
+import { EQUIPMENT_LABELS, MUSCLE_LABELS } from '../lib/format';
+import { Trash2 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -23,6 +27,8 @@ export function AccountPage() {
       <PageHeader title="Mon compte" subtitle={user.isOwner ? `${user.username} · propriétaire` : user.username} back="/" />
       <div className="space-y-4">
         {user.isOwner && <Invitations />}
+        <GymChoice />
+        <MyExercises />
         <PasswordForm />
         <div className="grid gap-2">
           <Link to="/confidentialite" className="rounded-2xl bg-surface p-4 text-sm">Notice de confidentialité</Link>
@@ -140,6 +146,70 @@ function DeleteAccount() {
         {error && <Message tone="error">{error}</Message>}
         <Button type="submit" variant="danger" className="w-full">Supprimer mon compte</Button>
       </form>
+    </Card>
+  );
+}
+
+/** The gym decides which machines are offered (generic exercises are always there). */
+function GymChoice() {
+  const { state, setGym } = useAuth();
+  const [error, setError] = useState('');
+  if (state.status !== 'signed-in') return null;
+
+  async function change(value: string) {
+    setError('');
+    try { await setGym(value === '' ? null : (value as GymId)); }
+    catch (failure) { setError(describeError(failure)); }
+  }
+
+  return (
+    <Card title="Ma salle">
+      <select
+        value={state.user.gym ?? ''}
+        onChange={event => void change(event.target.value)}
+        aria-label="Ma salle"
+        className="min-h-12 w-full rounded-xl bg-raised px-3"
+      >
+        {Object.entries(GYMS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        <option value="">Autre salle (exercices génériques)</option>
+      </select>
+      <p className="mt-2 text-sm text-muted">Les machines de ta salle s’ajoutent aux exercices classiques : barre, haltères, poulie, machines courantes.</p>
+      {error && <Message tone="error">{error}</Message>}
+    </Card>
+  );
+}
+
+/** Exercises the user created; one still used in a program or a workout cannot be deleted. */
+function MyExercises() {
+  const { custom, removeCustom } = useExercises();
+  const [error, setError] = useState('');
+  if (custom.length === 0) return null;
+
+  async function remove(id: string, name: string) {
+    if (!window.confirm(`Supprimer l’exercice « ${name} » ?`)) return;
+    setError('');
+    try { await removeCustom(id); }
+    catch (failure) {
+      setError(failure instanceof ApiError && failure.code === 'EXERCISE_IN_USE'
+        ? 'Cet exercice est encore utilisé dans un programme ou une séance.'
+        : describeError(failure));
+    }
+  }
+
+  return (
+    <Card title="Mes exercices">
+      <ul className="divide-y divide-line">
+        {custom.map(exercise => (
+          <li key={exercise.id} className="flex items-center gap-3 py-2 text-sm">
+            <span className="min-w-0 flex-1">
+              <span className="block">{exercise.name}</span>
+              <span className="text-muted">{MUSCLE_LABELS[exercise.muscle]} · {EQUIPMENT_LABELS[exercise.equipment]}</span>
+            </span>
+            <button type="button" aria-label={`Supprimer ${exercise.name}`} onClick={() => void remove(exercise.id, exercise.name)} className="-m-2 grid size-11 place-items-center text-muted"><Trash2 size={16} /></button>
+          </li>
+        ))}
+      </ul>
+      {error && <Message tone="error">{error}</Message>}
     </Card>
   );
 }

@@ -30,8 +30,8 @@ it('moves a single-user database to several users, all existing data owned by th
 
   const db = openDatabase(path);
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(3);
-    expect(db.prepare('SELECT id, username, is_owner FROM users').all()).toEqual([{ id: 1, username: 'charles', is_owner: 1 }]);
+    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.prepare('SELECT id, username, is_owner, gym FROM users').all()).toEqual([{ id: 1, username: 'charles', is_owner: 1, gym: 'gymbox-sinchon-1' }]);
     for (const table of ['sessions', 'programs', 'workouts', 'body_profile', 'body_measurements']) {
       expect(db.prepare(`SELECT user_id FROM ${table}`).all(), table).toEqual([{ user_id: 1 }]);
     }

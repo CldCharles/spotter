@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CurrentUser } from '../../shared/schemas';
+import type { GymId } from '../../shared/catalog';
 import { api, ApiError, SESSION_EXPIRED } from '../lib/api';
 import { clearScope, readJson, setStorageScope, writeJson } from '../lib/storage';
 import { enterDemo, isDemo, leaveDemo } from '../demo/demoMode';
@@ -18,6 +19,7 @@ interface AuthContextValue {
   login: (username: string, password: string) => Promise<void>;
   signup: (code: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  setGym: (gym: GymId | null) => Promise<void>;
   /** After the account was deleted: forget the user on this phone. */
   forget: () => void;
   startDemo: () => void;
@@ -27,7 +29,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** The last signed-in user, to open the app offline in the gym. Not a secret: no token. */
 const LAST_USER = 'spotter-last-user';
-const DEMO_USER: CurrentUser = { id: 0, username: 'Invité', isOwner: false };
+const DEMO_USER: CurrentUser = { id: 0, username: 'Invité', isOwner: false, gym: 'gymbox-sinchon-1' };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
@@ -85,6 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         writeJson('spotter.programs', null);
       }
       signOut();
+    },
+    setGym: async gym => {
+      const user = await api.setGym(gym);
+      signIn(user, isDemo());
     },
     forget: () => {
       // The account is gone: remove everything this phone kept for it.

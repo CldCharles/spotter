@@ -121,6 +121,19 @@ const MIGRATIONS = [
      used_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
      used_at TEXT
    );`,
+  // v4: each user's gym (the owner trains at Gymbox Sinchon 1), and exercises created by users.
+  `ALTER TABLE users ADD COLUMN gym TEXT;
+   UPDATE users SET gym = 'gymbox-sinchon-1' WHERE is_owner = 1;
+   CREATE TABLE custom_exercises (
+     id TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     name TEXT NOT NULL,
+     muscle TEXT NOT NULL,
+     equipment TEXT NOT NULL,
+     pattern TEXT,
+     created_at TEXT NOT NULL
+   );
+   CREATE INDEX custom_exercises_by_user ON custom_exercises (user_id);`,
 ];
 
 export function openDatabase(path: string): Db {

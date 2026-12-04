@@ -24,7 +24,8 @@ la charge et les répétitions de la prochaine fois.
 ```
 src/
   shared/      Code commun au serveur et à l’app
-    catalog.ts       Exercices de la salle (machines Gymbox Sinchon 1)
+    catalog.ts       Catalogue : exercices génériques (avec leurs noms Strong) et machines
+                     de Gymbox Sinchon 1 ; schéma de mouvement de chaque exercice
     schemas.ts       Schémas Zod : la forme des données, validée par le serveur
     progression.ts   Règle de progression (fonction pure)
     stats.ts         Statistiques : 1RM estimé, records, séances par semaine, IMC, âge

@@ -6,6 +6,7 @@ import type { Config } from '../src/server/config';
 import { openDatabase } from '../src/server/database';
 import { createTrainingRepository } from '../src/server/training/repository';
 import { createBodyRepository } from '../src/server/body/repository';
+import { createExerciseRepository } from '../src/server/exercises/repository';
 
 // Several users: invitations, places, and above all that nobody reaches anyone else's data.
 
@@ -31,7 +32,7 @@ async function setup() {
   const db = openDatabase(':memory:');
   const auth = createAuthService(db, { maxUsers: config.maxUsers });
   await auth.setOwner('charles', OWNER_PASSWORD);
-  const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db) });
+  const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db), exercises: createExerciseRepository(db) });
   const owner = request.agent(app);
   await owner.post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: OWNER_PASSWORD }).expect(204);
   const invite = async () => (await owner.post('/api/account/invitations').set('Origin', ORIGIN).expect(201)).body.code as string;
@@ -132,5 +133,40 @@ describe('accounts', () => {
     expect(ctx.db.prepare('SELECT count(*) AS n FROM workouts').get()).toEqual({ n: 0 });
     expect((await request(ctx.app).get('/api/auth/seats')).body.used).toBe(1);
     await ctx.owner.delete('/api/account').set('Origin', ORIGIN).send({ password: OWNER_PASSWORD }).expect(403);
+  });
+});
+
+describe('gyms and custom exercises', () => {
+  let ctx: Awaited<ReturnType<typeof setup>>;
+  beforeEach(async () => { ctx = await setup(); });
+  const CUSTOM = 'custom-3f2b6c1e-8f0d-4a4e-9a51-0c8f6f0e7a10';
+  const custom = { name: 'Oiseau assis', muscle: 'shoulders', equipment: 'dumbbell', pattern: 'rear-delt' };
+
+  it('lets each user choose their gym (none by default)', async () => {
+    const { agent } = await ctx.join('lea', await ctx.invite());
+    expect((await agent.get('/api/auth/me')).body.gym).toBeNull();
+    await agent.put('/api/account/gym').set('Origin', ORIGIN).send({ gym: 'gymbox-sinchon-1' }).expect(200);
+    await agent.put('/api/account/gym').set('Origin', ORIGIN).send({ gym: 'une-autre-salle' }).expect(400);
+    expect((await agent.get('/api/auth/me')).body.gym).toBe('gymbox-sinchon-1');
+  });
+
+  it('lets each user use only their own custom exercises', async () => {
+    await ctx.owner.put(`/api/exercises/${CUSTOM}`).set('Origin', ORIGIN).send(custom).expect(200);
+    const withCustom = { name: 'Épaules', exercises: [{ ...plan, exerciseId: CUSTOM }] };
+    await ctx.owner.put(`/api/programs/${ID.program}`).set('Origin', ORIGIN).send(withCustom).expect(200);
+
+    const { agent: friend } = await ctx.join('lea', await ctx.invite());
+    expect((await friend.get('/api/exercises')).body).toEqual([]);
+    // The owner's exercise can neither be used, nor changed, nor deleted by someone else.
+    const FRIEND_PROGRAM = '4b9a6c1e-8f0d-4a4e-9a51-0c8f6f0e7a10';
+    expect((await friend.put(`/api/programs/${FRIEND_PROGRAM}`).set('Origin', ORIGIN).send(withCustom)).body.error).toBe('UNKNOWN_EXERCISE');
+    await friend.put(`/api/exercises/${CUSTOM}`).set('Origin', ORIGIN).send({ ...custom, name: 'Piraté' }).expect(404);
+    await friend.delete(`/api/exercises/${CUSTOM}`).set('Origin', ORIGIN).expect(404);
+
+    // Still used by the owner's program: not deletable until the program no longer uses it.
+    await ctx.owner.delete(`/api/exercises/${CUSTOM}`).set('Origin', ORIGIN).expect(409);
+    await ctx.owner.put(`/api/programs/${ID.program}`).set('Origin', ORIGIN).send(program).expect(200);
+    await ctx.owner.delete(`/api/exercises/${CUSTOM}`).set('Origin', ORIGIN).expect(204);
+    expect((await ctx.owner.get('/api/exercises')).body).toEqual([]);
   });
 });

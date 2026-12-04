@@ -4,6 +4,7 @@ import { AccountPage } from './account/AccountPage';
 import { PrivacyPage } from './account/PrivacyPage';
 import { SignupPage } from './account/SignupPage';
 import { useAuth } from './auth/AuthContext';
+import { ExercisesProvider } from './exercises/ExercisesContext';
 import { LoginPage } from './auth/LoginPage';
 import { AppShell } from './components/AppShell';
 import { BodyPage } from './body/BodyPage';
@@ -29,7 +30,8 @@ export function App() {
         </Routes>
       ) : (
         // Keyed by user: another account on the same phone starts from a clean state.
-        <WorkoutProvider key={state.user.id}>
+        <ExercisesProvider key={state.user.id} gym={state.user.gym}>
+        <WorkoutProvider>
           <RestTimerProvider>
             <Routes>
               <Route element={<AppShell />}>
@@ -47,6 +49,7 @@ export function App() {
             </Routes>
           </RestTimerProvider>
         </WorkoutProvider>
+        </ExercisesProvider>
       )}
     </BrowserRouter>
   );

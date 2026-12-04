@@ -1,4 +1,4 @@
-import type { Muscle } from '../../shared/catalog';
+import type { Equipment, Muscle } from '../../shared/catalog';
 import type { PerformedSet } from '../../shared/schemas';
 
 export const MUSCLE_LABELS: Record<Muscle, string> = {
@@ -8,6 +8,17 @@ export const MUSCLE_LABELS: Record<Muscle, string> = {
   shoulders: 'Épaules',
   arms: 'Bras',
   core: 'Abdos',
+};
+
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  stack: 'Machine guidée',
+  plate: 'Machine à disques',
+  smith: 'Smith machine',
+  cable: 'Poulie',
+  barbell: 'Barre',
+  dumbbell: 'Haltères',
+  bodyweight: 'Poids du corps',
+  other: 'Autre',
 };
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });

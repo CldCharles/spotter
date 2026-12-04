@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { machineImage } from '../../shared/machine-images';
+import { useExercises } from '../exercises/ExercisesContext';
 
 interface MachineImageProps {
   exerciseId: string;
@@ -10,7 +11,8 @@ interface MachineImageProps {
 /** Photo of the machine, loaded from Gymbox. Shows nothing if there is none or it fails. */
 export function MachineImage({ exerciseId, size }: MachineImageProps) {
   const [failed, setFailed] = useState(false);
-  const src = machineImage(exerciseId);
+  const { showImage } = useExercises();
+  const src = showImage(exerciseId) ? machineImage(exerciseId) : undefined;
   if (!src || failed) return null;
 
   return (

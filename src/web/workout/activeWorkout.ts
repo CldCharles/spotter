@@ -1,4 +1,4 @@
-import { findExercise, LOAD_STEP } from '../../shared/catalog';
+import { LOAD_STEP, type Equipment } from '../../shared/catalog';
 import { suggestNext, type Suggestion } from '../../shared/progression';
 import type { LastPerformance, PlannedExercise, Program, WorkoutInput } from '../../shared/schemas';
 
@@ -40,7 +40,11 @@ export type WorkoutAction =
   | { type: 'end' };
 
 /** Builds a new workout from a program, prefilled with the suggested load and reps. */
-export function createWorkout(program: Program, lastPerformances: Record<string, LastPerformance>): ActiveWorkout {
+export function createWorkout(
+  program: Program,
+  lastPerformances: Record<string, LastPerformance>,
+  equipmentOf: (exerciseId: string) => Equipment,
+): ActiveWorkout {
   return {
     id: crypto.randomUUID(),
     programId: program.id,
@@ -48,7 +52,7 @@ export function createWorkout(program: Program, lastPerformances: Record<string,
     startedAt: new Date().toISOString(),
     exercises: program.exercises.map(plan => {
       const last = lastPerformances[plan.exerciseId] ?? null;
-      const equipment = findExercise(plan.exerciseId)?.equipment ?? 'stack';
+      const equipment = equipmentOf(plan.exerciseId);
       const suggestion = last ? suggestNext(plan, last.sets, LOAD_STEP[equipment]) : null;
       // No history: the load is left empty (0 only makes sense for bodyweight work).
       const weight = suggestion?.weight ?? (equipment === 'bodyweight' ? 0 : null);

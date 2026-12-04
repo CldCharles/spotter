@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import type { Db } from '../database.js';
 import type { CurrentUser, Seats } from '../../shared/schemas.js';
+import type { GymId } from '../../shared/catalog.js';
 import { hashPassword, verifyPassword } from './password.js';
 
 // Accounts, sessions and invitations.
@@ -33,12 +34,13 @@ interface UserRow {
   username: string;
   password_hash: string;
   is_owner: number;
+  gym: GymId | null;
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 /** "ab cd-ef" and "ABCDEF" are the same code. */
 const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
-const toUser = (row: UserRow): CurrentUser => ({ id: row.id, username: row.username, isOwner: row.is_owner === 1 });
+const toUser = (row: UserRow): CurrentUser => ({ id: row.id, username: row.username, isOwner: row.is_owner === 1, gym: row.gym });
 
 export function createAuthService(db: Db, options: { maxUsers: number }, now = () => Date.now()) {
   const failures = new Map<string, number[]>(); // client address → times of failed attempts
@@ -177,6 +179,10 @@ export function createAuthService(db: Db, options: { maxUsers: number }, now = (
         if (user.is_owner === 1) throw new AuthError('FORBIDDEN', 403);
         db.prepare('DELETE FROM users WHERE id = ?').run(userId);
       });
+    },
+
+    setGym(userId: number, gym: GymId | null) {
+      db.prepare('UPDATE users SET gym = ? WHERE id = ?').run(gym, userId);
     },
 
     /** A new single-use invitation code, e.g. "K7QP-M2XD". Only its hash is stored. */

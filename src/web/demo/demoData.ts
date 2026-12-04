@@ -1,4 +1,5 @@
-import type { BodyData, PlannedExercise, Program, Workout } from '../../shared/schemas';
+import type { BodyData, CustomExercise, PlannedExercise, Program, Workout } from '../../shared/schemas';
+import type { GymId } from '../../shared/catalog';
 import { localDateKey } from '../../shared/stats';
 
 // Fictional data for the demo: three programs with real machines from the gym, six weeks of
@@ -6,6 +7,8 @@ import { localDateKey } from '../../shared/stats';
 // today, so the calendar and the stats always look alive.
 
 export interface DemoData {
+  gym: GymId | null;
+  exercises: CustomExercise[];
   programs: Program[];
   workouts: Workout[];
   body: BodyData;
@@ -91,6 +94,8 @@ export function createDemoData(today = new Date()): DemoData {
   });
 
   return {
+    gym: 'gymbox-sinchon-1',
+    exercises: [],
     programs,
     workouts,
     body: {

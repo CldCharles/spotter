@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
-import { findExercise } from '../../shared/catalog';
+import { useExercises } from '../exercises/ExercisesContext';
 import type { PlannedExercise } from '../../shared/schemas';
 import { Field } from '../components/Field';
 import { MachineImage } from '../components/MachineImage';
@@ -17,7 +17,9 @@ interface PlannedExerciseEditorProps {
 
 /** One exercise of a program: sets, rep range and rest, with order controls. */
 export function PlannedExerciseEditor({ plan, position, isFirst, isLast, onChange, onMove, onRemove }: PlannedExerciseEditorProps) {
-  const exercise = findExercise(plan.exerciseId);
+  const { find, note } = useExercises();
+  const exercise = find(plan.exerciseId);
+  const where = note(plan.exerciseId);
 
   return (
     <section className="space-y-3 rounded-2xl bg-surface p-4">
@@ -26,7 +28,7 @@ export function PlannedExerciseEditor({ plan, position, isFirst, isLast, onChang
         <MachineImage exerciseId={plan.exerciseId} size="size-12" />
         <div className="min-w-0 flex-1">
           <h3 className="font-medium">{exercise?.name ?? plan.exerciseId}</h3>
-          {exercise?.machine && <p className="text-sm text-muted">{exercise.machine}</p>}
+          {where && <p className="text-sm text-muted">{where}</p>}
         </div>
         <div className="-my-2 flex">
           <button type="button" aria-label="Monter" disabled={isFirst} onClick={() => onMove(-1)} className="grid size-11 place-items-center text-muted disabled:opacity-30"><ArrowUp size={18} /></button>

@@ -1,7 +1,8 @@
 import type {
-  BodyData, BodyProfile, CurrentUser, LastPerformance, Measurement, MeasurementInput, Program, ProgramInput, Seats,
+  BodyData, BodyProfile, CurrentUser, CustomExercise, CustomExerciseInput, LastPerformance, Measurement, MeasurementInput, Program, ProgramInput, Seats,
   Workout, WorkoutInput,
 } from '../../shared/schemas';
+import type { GymId } from '../../shared/catalog';
 
 // Client for the Spotter API. Every call sends the session cookie automatically (same origin)
 // and turns a non-2xx response into an ApiError carrying the server code. A weak signal in the
@@ -56,6 +57,11 @@ const httpApi = {
   changePassword: (current: string, next: string) => request<void>('PUT', '/account/password', { current, next }),
   deleteAccount: (password: string) => request<void>('DELETE', '/account', { password }),
   createInvitation: () => request<{ code: string; seats: Seats }>('POST', '/account/invitations'),
+  setGym: (gym: GymId | null) => request<CurrentUser>('PUT', '/account/gym', { gym }),
+
+  customExercises: () => request<CustomExercise[]>('GET', '/exercises'),
+  saveCustomExercise: (id: string, exercise: CustomExerciseInput) => request<CustomExercise>('PUT', `/exercises/${id}`, exercise),
+  deleteCustomExercise: (id: string) => request<void>('DELETE', `/exercises/${id}`),
 
   programs: () => request<Program[]>('GET', '/programs'),
   saveProgram: (id: string, program: ProgramInput) => request<Program>('PUT', `/programs/${id}`, program),

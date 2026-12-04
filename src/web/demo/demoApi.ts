@@ -1,5 +1,5 @@
 import {
-  bodyProfileSchema, measurementInputSchema, programInputSchema, workoutInputSchema,
+  bodyProfileSchema, customExerciseInputSchema, gymSchema, measurementInputSchema, programInputSchema, workoutInputSchema,
 } from '../../shared/schemas';
 import { lastPerformances } from '../../shared/stats';
 import type { z } from 'zod';
@@ -39,7 +39,7 @@ function without<T extends { id: string }>(list: T[], id: string): T[] {
 }
 
 export const demoApi: Api = {
-  me: async () => ({ id: 0, username: 'Invité', isOwner: false }),
+  me: async () => ({ id: 0, username: 'Invité', isOwner: false, gym: read().gym }),
   login: async () => undefined,
   logout: async () => undefined, // leaving the demo clears the whole tab storage
   // Accounts are real things: none of this exists in the demo.
@@ -48,6 +48,19 @@ export const demoApi: Api = {
   changePassword: async () => { throw new ApiError(403, 'DEMO_MODE'); },
   deleteAccount: async () => { throw new ApiError(403, 'DEMO_MODE'); },
   createInvitation: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  setGym: async input => {
+    const { gym } = validate(gymSchema, { gym: input });
+    update(data => { data.gym = gym; });
+    return { id: 0, username: 'Invité', isOwner: false, gym };
+  },
+
+  customExercises: async () => [...read().exercises].sort(byName),
+  saveCustomExercise: async (id, input) => {
+    const exercise = { id, ...validate(customExerciseInputSchema, input) };
+    update(data => { data.exercises = [...data.exercises.filter(e => e.id !== id), exercise]; });
+    return exercise;
+  },
+  deleteCustomExercise: async id => update(data => { data.exercises = without(data.exercises, id); }),
 
   programs: async () => [...read().programs].sort(byName),
   saveProgram: async (id, input) => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { findExercise } from '../../shared/catalog';
+import { useExercises } from '../exercises/ExercisesContext';
 import { MachineImage } from '../components/MachineImage';
 import { formatDuration, formatSets } from '../lib/format';
 import { MAX_SETS, type ActiveExercise, type DraftSet } from './activeWorkout';
@@ -21,7 +21,8 @@ interface ExerciseCardProps {
 /** An exercise of the workout: a one-line summary when closed, every set when open. */
 export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet, onReopenSet, onAddSet, onRemoveSet }: ExerciseCardProps) {
   const { plan, sets } = exercise;
-  const info = findExercise(plan.exerciseId);
+  const { find, note } = useExercises();
+  const info = find(plan.exerciseId);
   const doneSets = sets.filter(set => set.done).map(set => ({ weight: set.weight ?? 0, reps: set.reps }));
   const finished = doneSets.length === sets.length;
   // The set chosen by touching it, otherwise the next one to do.
@@ -48,7 +49,7 @@ export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet,
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold">{info?.name ?? plan.exerciseId}</h2>
-          <p className="text-sm text-muted">{[info?.machine, `${target} · repos ${formatDuration(plan.restSeconds)}`].filter(Boolean).join(' · ')}</p>
+          <p className="text-sm text-muted">{[note(plan.exerciseId), `${target} · repos ${formatDuration(plan.restSeconds)}`].filter(Boolean).join(' · ')}</p>
         </div>
         <MachineImage exerciseId={plan.exerciseId} size="size-20" />
       </header>
