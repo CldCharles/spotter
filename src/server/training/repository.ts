@@ -46,6 +46,21 @@ export function createTrainingRepository(db: Db) {
     return rows.map(toWorkout);
   }
 
+  /**
+   * Saves a finished workout. The app retries until it gets an answer, so saving the same id
+   * twice must not create a duplicate: the second save replaces the first (the user's own only).
+   */
+  function saveWorkout(userId: number, id: string, input: WorkoutInput): Workout | null {
+    const { changes } = db.prepare(
+      `INSERT INTO workouts (id, user_id, program_id, program_name, started_at, finished_at, exercises)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET program_id = excluded.program_id, program_name = excluded.program_name,
+         started_at = excluded.started_at, finished_at = excluded.finished_at, exercises = excluded.exercises
+       WHERE workouts.user_id = excluded.user_id`,
+    ).run(id, userId, input.programId, input.programName, input.startedAt, input.finishedAt, JSON.stringify(input.exercises));
+    return changes > 0 ? { id, ...input } : null;
+  }
+
   return {
     listWorkouts,
 
@@ -69,19 +84,11 @@ export function createTrainingRepository(db: Db) {
       return db.prepare('DELETE FROM programs WHERE id = ? AND user_id = ?').run(id, userId).changes > 0;
     },
 
-    /**
-     * Saves a finished workout. The app retries until it gets an answer, so saving the same id
-     * twice must not create a duplicate: the second save replaces the first (the user's own only).
-     */
-    saveWorkout(userId: number, id: string, input: WorkoutInput): Workout | null {
-      const { changes } = db.prepare(
-        `INSERT INTO workouts (id, user_id, program_id, program_name, started_at, finished_at, exercises)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET program_id = excluded.program_id, program_name = excluded.program_name,
-           started_at = excluded.started_at, finished_at = excluded.finished_at, exercises = excluded.exercises
-         WHERE workouts.user_id = excluded.user_id`,
-      ).run(id, userId, input.programId, input.programName, input.startedAt, input.finishedAt, JSON.stringify(input.exercises));
-      return changes > 0 ? { id, ...input } : null;
+    saveWorkout,
+
+    /** Saves several workouts at once (an import), all or nothing. Returns how many were saved. */
+    saveWorkouts(userId: number, workouts: { id: string; workout: WorkoutInput }[]): number {
+      return db.transaction(() => workouts.filter(({ id, workout }) => saveWorkout(userId, id, workout) !== null).length)();
     },
 
     deleteWorkout(userId: number, id: string): boolean {

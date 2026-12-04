@@ -170,3 +170,28 @@ describe('gyms and custom exercises', () => {
     expect((await ctx.owner.get('/api/exercises')).body).toEqual([]);
   });
 });
+
+describe('import of workouts in batches', () => {
+  let ctx: Awaited<ReturnType<typeof setup>>;
+  beforeEach(async () => { ctx = await setup(); });
+  const at = (n: number) => `2${String(n).padStart(7, '0')}-0000-4000-8000-000000000000`;
+
+  it('saves a batch, replaces it on a second import, and never touches another user’s workout', async () => {
+    const batch = [1, 2, 3].map(n => ({ id: at(n), workout }));
+    expect((await ctx.owner.post('/api/import/workouts').set('Origin', ORIGIN).send({ workouts: batch }).expect(200)).body).toEqual({ saved: 3 });
+    expect((await ctx.owner.post('/api/import/workouts').set('Origin', ORIGIN).send({ workouts: batch }).expect(200)).body).toEqual({ saved: 3 });
+    expect((await ctx.owner.get('/api/workouts')).body).toHaveLength(3);
+
+    const { agent: friend } = await ctx.join('lea', await ctx.invite());
+    const overlapping = [{ id: at(1), workout: { ...workout, programName: 'Piraté' } }, { id: at(9), workout }];
+    expect((await friend.post('/api/import/workouts').set('Origin', ORIGIN).send({ workouts: overlapping }).expect(200)).body).toEqual({ saved: 1 });
+    expect((await ctx.owner.get('/api/workouts')).body.map((w: { programName: string }) => w.programName)).not.toContain('Piraté');
+  });
+
+  it('refuses batches over 50 workouts and other users’ custom exercises', async () => {
+    const tooMany = Array.from({ length: 51 }, (_, n) => ({ id: at(n), workout }));
+    await ctx.owner.post('/api/import/workouts').set('Origin', ORIGIN).send({ workouts: tooMany }).expect(400);
+    const foreign = { ...workout, exercises: [{ plan: { ...plan, exerciseId: 'custom-3f2b6c1e-8f0d-4a4e-9a51-0c8f6f0e7a10' }, sets: [{ weight: 10, reps: 10 }] }] };
+    expect((await ctx.owner.post('/api/import/workouts').set('Origin', ORIGIN).send({ workouts: [{ id: at(1), workout: foreign }] })).body.error).toBe('UNKNOWN_EXERCISE');
+  });
+});

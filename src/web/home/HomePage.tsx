@@ -9,6 +9,8 @@ import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
 import { countExercises } from '../lib/format';
 import { useResource } from '../lib/useResource';
+import { useAuth } from '../auth/AuthContext';
+import { GYMS } from '../../shared/catalog';
 import { api } from '../lib/api';
 import { TrainingCalendar } from '../calendar/TrainingCalendar';
 import { loadPrograms } from '../programs/loadPrograms';
@@ -18,12 +20,13 @@ import { useWorkout } from '../workout/WorkoutContext';
 
 export function HomePage() {
   const { workout, pendingCount, sync } = useWorkout();
+  const { state } = useAuth();
 
   return (
     <>
       <PageHeader
         title="Spotter"
-        subtitle="Gymbox Sinchon 1"
+        subtitle={state.status === 'signed-in' && state.user.gym ? GYMS[state.user.gym] : 'Ton carnet d’entraînement'}
         leading={<Avatar pose="wave" className="-my-2 size-16 shrink-0" />}
         action={<Link to="/compte" aria-label="Mon compte" className="grid size-12 place-items-center text-muted"><UserRound size={22} /></Link>}
       />

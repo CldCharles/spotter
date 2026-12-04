@@ -9,6 +9,7 @@ import { LoginPage } from './auth/LoginPage';
 import { AppShell } from './components/AppShell';
 import { BodyPage } from './body/BodyPage';
 import { HomePage } from './home/HomePage';
+import { ImportPage } from './import/ImportPage';
 import { ProgramEditorPage } from './programs/ProgramEditorPage';
 import { ProgramsPage } from './programs/ProgramsPage';
 import { StatsPage } from './stats/StatsPage';
@@ -43,6 +44,7 @@ export function App() {
                 <Route path="stats" element={<StatsPage />} />
                 <Route path="corps" element={<BodyPage />} />
                 <Route path="compte" element={<AccountPage />} />
+                <Route path="import" element={<ImportPage />} />
                 <Route path="confidentialite" element={<PrivacyPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

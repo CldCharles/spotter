@@ -71,6 +71,7 @@ const httpApi = {
   lastPerformances: () => request<Record<string, LastPerformance>>('GET', '/workouts/last-performances'),
   saveWorkout: (id: string, workout: WorkoutInput) => request<Workout>('PUT', `/workouts/${id}`, workout),
   deleteWorkout: (id: string) => request<void>('DELETE', `/workouts/${id}`),
+  importWorkouts: (workouts: { id: string; workout: WorkoutInput }[]) => request<{ saved: number }>('POST', '/import/workouts', { workouts }),
 
   body: () => request<BodyData>('GET', '/body'),
   saveProfile: (profile: BodyProfile) => request<BodyProfile>('PUT', '/body/profile', profile),

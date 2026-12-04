@@ -78,6 +78,11 @@ export const demoApi: Api = {
     return workout;
   },
   deleteWorkout: async id => update(data => { data.workouts = without(data.workouts, id); }),
+  importWorkouts: async list => {
+    const valid = list.map(({ id, workout }) => ({ id, ...validate(workoutInputSchema, workout) }));
+    update(data => { data.workouts = [...data.workouts.filter(w => !valid.some(v => v.id === w.id)), ...valid]; });
+    return { saved: valid.length };
+  },
 
   body: async () => {
     const { body } = read();

@@ -28,6 +28,10 @@ export function AccountPage() {
       <div className="space-y-4">
         {user.isOwner && <Invitations />}
         <GymChoice />
+        <Link to="/import" className="block rounded-2xl bg-surface p-4">
+          <span className="block font-medium">Importer depuis Strong</span>
+          <span className="text-sm text-muted">Ton historique, ton calendrier et tes programmes, à partir d’un export de l’app Strong.</span>
+        </Link>
         <MyExercises />
         <PasswordForm />
         <div className="grid gap-2">

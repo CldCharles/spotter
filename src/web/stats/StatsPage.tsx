@@ -75,7 +75,8 @@ function ExerciseProgress({ workouts, exerciseIds }: { workouts: Workout[]; exer
   const exerciseName = (id: string) => find(id)?.name ?? id;
   const [exerciseId, setExerciseId] = useState(exerciseIds[0] ?? '');
   const points = exerciseProgress(workouts, exerciseId);
-  const bodyweight = equipmentOf(exerciseId) === 'bodyweight';
+  // Reps only for bodyweight work without extra load; weighted pull-ups get an estimated 1RM.
+  const bodyweight = equipmentOf(exerciseId) === 'bodyweight' && points.every(point => point.set.weight === 0);
   const unit = bodyweight ? 'répétitions max' : '1RM estimé';
 
   return (
@@ -96,7 +97,7 @@ function ExerciseProgress({ workouts, exerciseIds }: { workouts: Workout[]; exer
       <LineChart
         title={unit}
         points={points.map(p => ({ label: shortDate.format(new Date(p.date)), value: p.value }))}
-        format={value => (bodyweight ? `${value} rép.` : formatWeight(value))}
+        format={value => (bodyweight ? `${Math.round(value)} rép.` : formatWeight(value))}
       />
     </Card>
   );

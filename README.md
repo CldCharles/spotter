@@ -16,6 +16,10 @@ la charge et les répétitions de la prochaine fois.
   séance ; si le téléphone se verrouille quand même, le temps restant est juste au retour.
 - **Hors ligne** : la séance en cours est gardée sur le téléphone. Une séance terminée sans réseau
   est envoyée dès le retour de la connexion.
+- **Import depuis Strong** (« Mon compte → Importer depuis Strong ») : historique, calendrier, stats
+  et programmes recréés à partir d’un export CSV de l’app Strong. Le fichier est lu dans le
+  navigateur ; les exercices sont reconnus grâce à leurs noms Strong dans le catalogue, les autres
+  deviennent des exercices personnels. Réimporter le même fichier ne crée pas de doublons.
 - **Installable** sur l’écran d’accueil (PWA).
 - **Mode démo** sans compte (« Essayer la démo » sur l’écran de connexion), avec des données fictives.
 
