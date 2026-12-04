@@ -43,3 +43,34 @@ it('moves a single-user database to several users, all existing data owned by th
     }
   } finally { db.close(); }
 });
+
+it('refuses to migrate data that belongs to no account, and leaves the database untouched', () => {
+  dir = mkdtempSync(join(tmpdir(), 'spotter-'));
+  const path = join(dir, 'orphan.sqlite');
+  const v2 = new Database(path);
+  v2.exec(`
+    CREATE TABLE user (id INTEGER PRIMARY KEY CHECK (id = 1), username TEXT NOT NULL, password_hash TEXT NOT NULL);
+    CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);
+    CREATE TABLE programs (id TEXT PRIMARY KEY, name TEXT NOT NULL, exercises TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE workouts (id TEXT PRIMARY KEY, program_id TEXT, program_name TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL, exercises TEXT NOT NULL);
+    CREATE TABLE body_profile (id INTEGER PRIMARY KEY CHECK (id = 1), height_cm REAL, birth_date TEXT);
+    CREATE TABLE body_measurements (id TEXT PRIMARY KEY, date TEXT NOT NULL, weight_kg REAL NOT NULL, body_fat_percent REAL, waist_cm REAL);
+    INSERT INTO programs VALUES ('p1', 'Pull', '[]', '2026-11-01');
+    PRAGMA user_version = 2;`);
+  v2.close();
+  expect(() => openDatabase(path)).toThrow(/FOREIGN KEY/);
+  const after = new Database(path);
+  expect(after.pragma('user_version', { simple: true })).toBe(2);
+  expect(after.prepare('SELECT count(*) AS n FROM programs').get()).toEqual({ n: 1 });
+  after.close();
+});
+
+it('never gives a deleted account’s id to a new account', () => {
+  const db = openDatabase(':memory:');
+  const add = (name: string) => Number(db.prepare("INSERT INTO users (username, password_hash, created_at) VALUES (?, 'h', 'now')").run(name).lastInsertRowid);
+  add('owner');
+  const deleted = add('lea');
+  db.prepare('DELETE FROM users WHERE id = ?').run(deleted);
+  expect(add('tom')).toBeGreaterThan(deleted);
+  db.close();
+});

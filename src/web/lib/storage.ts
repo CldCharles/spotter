@@ -13,7 +13,9 @@ export function setDemoStorage(enabled: boolean) {
 let scope = '';
 
 /** Keys used before accounts existed: they belonged to the owner. */
-const LEGACY_KEYS = ['spotter.outbox', 'spotter.active-workout', 'spotter.rest-ends-at', 'spotter.programs'];
+const LEGACY_KEYS = ['spotter.outbox', 'spotter.rejected', 'spotter.active-workout', 'spotter.rest-ends-at', 'spotter.programs'];
+/** Lists of workouts: merged rather than replaced, so no pending workout is lost. */
+const LIST_KEYS = new Set(['spotter.outbox', 'spotter.rejected']);
 
 /** Scopes the keys to a user (null: no scope, as in demo mode). */
 export function setStorageScope(userId: number | null, isOwner = false) {
@@ -23,13 +25,30 @@ export function setStorageScope(userId: number | null, isOwner = false) {
 
 const scoped = (key: string) => (scope ? key.replace(/^spotter\./, `spotter.${scope}`) : key);
 
+/** The current user scope: work started for one user stops if it changes (see outbox.ts). */
+export const currentScope = () => scope;
+
+/** Removes everything kept on this phone for the current user (after deleting the account). */
+export function clearScope() {
+  if (!scope) return;
+  try {
+    const prefix = `spotter.${scope}`;
+    const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+    for (const key of keys) if (key?.startsWith(prefix)) localStorage.removeItem(key);
+  } catch {
+    // Storage unavailable: nothing kept.
+  }
+}
+
 /** Moves the owner's data saved before accounts existed under the owner's scope, once. */
 function adoptLegacyData() {
   try {
     for (const key of LEGACY_KEYS) {
       const value = localStorage.getItem(key);
       if (value === null) continue;
-      if (localStorage.getItem(scoped(key)) === null) localStorage.setItem(scoped(key), value);
+      const current = localStorage.getItem(scoped(key));
+      if (current === null) localStorage.setItem(scoped(key), value);
+      else if (LIST_KEYS.has(key)) localStorage.setItem(scoped(key), JSON.stringify([...JSON.parse(current), ...JSON.parse(value)]));
       localStorage.removeItem(key);
     }
   } catch {

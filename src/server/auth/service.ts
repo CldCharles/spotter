@@ -155,8 +155,10 @@ export function createAuthService(db: Db, options: { maxUsers: number }, now = (
     /** Changes the password and signs out every other device. */
     changePassword(userId: number, current: string, next: string, token: string): Promise<void> {
       return oneAtATime(async () => {
+        recordAttempt(`user:${userId}`); // a forgotten open session must not allow guessing
         const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as UserRow | undefined;
         if (!user || !(await verifyPassword(current, user.password_hash))) throw new AuthError('INVALID_CREDENTIALS', 401);
+        failures.delete(`user:${userId}`);
         const hash = await hashPassword(next);
         db.transaction(() => {
           db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, userId);
@@ -168,8 +170,10 @@ export function createAuthService(db: Db, options: { maxUsers: number }, now = (
     /** Deletes the account and, through the foreign keys, all of its data. Not the owner's. */
     deleteAccount(userId: number, password: string): Promise<void> {
       return oneAtATime(async () => {
+        recordAttempt(`user:${userId}`);
         const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as UserRow | undefined;
         if (!user || !(await verifyPassword(password, user.password_hash))) throw new AuthError('INVALID_CREDENTIALS', 401);
+        failures.delete(`user:${userId}`);
         if (user.is_owner === 1) throw new AuthError('FORBIDDEN', 403);
         db.prepare('DELETE FROM users WHERE id = ?').run(userId);
       });

@@ -56,7 +56,8 @@ const newPassword = z.string().min(12, 'Au moins 12 caractères.').max(256);
 
 export const signupSchema = z.object({
   code: z.string().trim().min(1).max(32),
-  username: z.string().trim().regex(/^[\p{L}\p{N}._-]{3,32}$/u, '3 à 32 lettres, chiffres, points, tirets.'),
+  // ASCII only: uniqueness ignores case (SQLite NOCASE), which only folds ASCII letters.
+  username: z.string().trim().regex(/^[A-Za-z0-9._-]{3,32}$/, '3 à 32 lettres sans accent, chiffres, points, tirets.'),
   password: newPassword,
   /** Acceptance of the privacy notice, required to create an account. */
   consent: z.literal(true),

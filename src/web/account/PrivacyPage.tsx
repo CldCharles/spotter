@@ -27,12 +27,21 @@ export function PrivacyPage() {
           Les données sont hébergées chez Amazon Web Services (Amazon Lightsail) à Stockholm, en Suède. Elles sont
           gardées tant que ton compte existe. Les sauvegardes de la base sont conservées 14 jours au plus.
         </Section>
-        <Section title="Cookies">
-          Un seul cookie, indispensable : celui de ta session de connexion. Il n’est lisible que par ce site.
+        <Section title="Sur ton téléphone">
+          Pour fonctionner sans réseau à la salle, l’app garde sur ton téléphone ta séance en cours, les séances
+          pas encore envoyées, une copie de tes programmes et ton identifiant. La déconnexion efface la copie des
+          programmes et l’identifiant ; les séances pas encore envoyées restent, pour partir à ta prochaine
+          connexion. La suppression du compte efface tout.
+        </Section>
+        <Section title="Cookies et adresse IP">
+          Un seul cookie, indispensable : celui de ta session de connexion. Il n’est lisible que par ce site. Ton
+          adresse IP est gardée en mémoire 15 minutes au plus pour limiter les tentatives de connexion ; elle n’est
+          pas enregistrée dans un journal.
         </Section>
         <Section title="Tes droits">
           Tu peux consulter et corriger tes données dans l’app à tout moment. « Mon compte → Supprimer mon compte »
-          efface immédiatement ton compte et toutes tes données (les sauvegardes disparaissent sous 14 jours). Pour
+          efface immédiatement ton compte et toutes tes données, sur le serveur et sur ce téléphone (les
+          sauvegardes disparaissent sous 14 jours). Pour
           toute autre demande, contacte le propriétaire.
         </Section>
       </div>

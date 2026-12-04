@@ -113,6 +113,16 @@ describe('accounts', () => {
     await otherDevice.get('/api/auth/me').expect(401);
   });
 
+  it('limits password guesses from an open session', async () => {
+    const { agent } = await ctx.join('lea', await ctx.invite());
+    for (let i = 0; i < 10; i++) await agent.put('/api/account/password').set('Origin', ORIGIN).send({ current: 'faux', next: 'un-nouveau-mot-de-passe' });
+    await agent.put('/api/account/password').set('Origin', ORIGIN).send({ current: FRIEND_PASSWORD, next: 'un-nouveau-mot-de-passe' }).expect(429);
+  });
+
+  it('accepts only unaccented usernames (case-insensitive uniqueness)', async () => {
+    expect((await ctx.join('Éloïse', await ctx.invite())).response.status).toBe(400);
+  });
+
   it('deletes an account with all of its data, and frees its place; the owner cannot be deleted', async () => {
     const { agent } = await ctx.join('lea', await ctx.invite());
     await agent.put(`/api/workouts/${ID.workout}`).set('Origin', ORIGIN).send(workout).expect(200);

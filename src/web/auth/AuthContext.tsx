@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CurrentUser } from '../../shared/schemas';
 import { api, ApiError, SESSION_EXPIRED } from '../lib/api';
-import { readJson, setStorageScope, writeJson } from '../lib/storage';
+import { clearScope, readJson, setStorageScope, writeJson } from '../lib/storage';
 import { enterDemo, isDemo, leaveDemo } from '../demo/demoMode';
 
 // Who is signed in. The session itself lives in an HttpOnly cookie that JavaScript cannot
@@ -87,6 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut();
     },
     forget: () => {
+      // The account is gone: remove everything this phone kept for it.
+      clearScope();
       writeJson(LAST_USER, null);
       signOut();
     },

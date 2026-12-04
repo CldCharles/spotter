@@ -45,8 +45,9 @@ const MIGRATIONS = [
    CREATE INDEX body_measurements_by_date ON body_measurements (date DESC);`,
   // v3: several users. Every row now belongs to a user; the existing account becomes the owner
   // (id 1) and keeps all its data. Tables are rebuilt because SQLite cannot add a foreign key.
+  // Data without an account fails the foreign keys: the whole migration is rolled back, loudly.
   `CREATE TABLE users (
-     id INTEGER PRIMARY KEY,
+     id INTEGER PRIMARY KEY AUTOINCREMENT, -- never reused: a deleted account's id stays dead
      username TEXT NOT NULL UNIQUE COLLATE NOCASE,
      password_hash TEXT NOT NULL,
      is_owner INTEGER NOT NULL DEFAULT 0,
@@ -62,7 +63,7 @@ const MIGRATIONS = [
      user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
      expires_at INTEGER NOT NULL
    );
-   INSERT INTO sessions_v3 SELECT token_hash, 1, expires_at FROM sessions WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   INSERT INTO sessions_v3 SELECT token_hash, 1, expires_at FROM sessions;
    DROP TABLE sessions;
    ALTER TABLE sessions_v3 RENAME TO sessions;
 
@@ -73,7 +74,7 @@ const MIGRATIONS = [
      exercises TEXT NOT NULL,
      updated_at TEXT NOT NULL
    );
-   INSERT INTO programs_v3 SELECT id, 1, name, exercises, updated_at FROM programs WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   INSERT INTO programs_v3 SELECT id, 1, name, exercises, updated_at FROM programs;
    DROP TABLE programs;
    ALTER TABLE programs_v3 RENAME TO programs;
    CREATE INDEX programs_by_user ON programs (user_id);
@@ -87,7 +88,7 @@ const MIGRATIONS = [
      finished_at TEXT NOT NULL,
      exercises TEXT NOT NULL
    );
-   INSERT INTO workouts_v3 SELECT id, 1, program_id, program_name, started_at, finished_at, exercises FROM workouts WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   INSERT INTO workouts_v3 SELECT id, 1, program_id, program_name, started_at, finished_at, exercises FROM workouts;
    DROP TABLE workouts;
    ALTER TABLE workouts_v3 RENAME TO workouts;
    CREATE INDEX workouts_by_user_date ON workouts (user_id, finished_at DESC);
@@ -97,7 +98,7 @@ const MIGRATIONS = [
      height_cm REAL,
      birth_date TEXT
    );
-   INSERT INTO body_profile_v3 SELECT 1, height_cm, birth_date FROM body_profile WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   INSERT INTO body_profile_v3 SELECT 1, height_cm, birth_date FROM body_profile;
    DROP TABLE body_profile;
    ALTER TABLE body_profile_v3 RENAME TO body_profile;
 
@@ -109,7 +110,7 @@ const MIGRATIONS = [
      body_fat_percent REAL,
      waist_cm REAL
    );
-   INSERT INTO body_measurements_v3 SELECT id, 1, date, weight_kg, body_fat_percent, waist_cm FROM body_measurements WHERE EXISTS (SELECT 1 FROM users WHERE id = 1);
+   INSERT INTO body_measurements_v3 SELECT id, 1, date, weight_kg, body_fat_percent, waist_cm FROM body_measurements;
    DROP TABLE body_measurements;
    ALTER TABLE body_measurements_v3 RENAME TO body_measurements;
    CREATE INDEX body_measurements_by_user_date ON body_measurements (user_id, date DESC);
