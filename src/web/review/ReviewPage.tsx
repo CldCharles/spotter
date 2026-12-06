@@ -16,7 +16,7 @@ import { useResource } from '../lib/useResource';
 
 const TABS = {
   todo: { label: 'À revoir', keep: (t: ReviewTicket) => (t.status === 'new' || t.status === 'triaged') && !t.irrelevant },
-  irrelevant: { label: 'Non pertinents', keep: (t: ReviewTicket) => t.status === 'triaged' && t.irrelevant },
+  irrelevant: { label: 'Écartés', keep: (t: ReviewTicket) => t.status === 'triaged' && t.irrelevant },
   accepted: { label: 'Acceptés', keep: (t: ReviewTicket) => t.status === 'accepted' },
   rejected: { label: 'Refusés', keep: (t: ReviewTicket) => t.status === 'rejected' },
   done: { label: 'Livrés', keep: (t: ReviewTicket) => t.status === 'done' },
@@ -52,18 +52,26 @@ function ReviewQueue() {
   return (
     <>
       <PageHeader title="Revue" subtitle="Signalements et idées" back="/compte" />
-      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
-        {(Object.keys(TABS) as Tab[]).map(key => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={tab === key}
-            onClick={() => setTab(key)}
-            className={`min-h-10 shrink-0 rounded-full px-4 text-sm ${tab === key ? 'bg-accent text-accent-ink' : 'bg-surface text-muted'}`}
-          >
-            {TABS[key].label} {resource.status === 'ready' && `(${all.filter(TABS[key].keep).length})`}
-          </button>
-        ))}
+      {/* Five equal cells on one row, at every width: no scroll, no ragged wrap. */}
+      <div role="tablist" aria-label="Statut" className="mb-4 grid grid-cols-5 gap-1 rounded-2xl bg-surface p-1">
+        {(Object.keys(TABS) as Tab[]).map(key => {
+          const active = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(key)}
+              className={`flex min-h-14 flex-col items-center justify-center rounded-xl px-1 ${active ? 'bg-accent text-accent-ink' : 'text-muted'}`}
+            >
+              <span className="text-lg font-semibold leading-tight tabular-nums">
+                {resource.status === 'ready' ? all.filter(TABS[key].keep).length : '–'}
+              </span>
+              <span className="text-xs leading-tight">{TABS[key].label}</span>
+            </button>
+          );
+        })}
       </div>
       {error && <div className="mb-3"><Message tone="error">{error}</Message></div>}
       {resource.status === 'loading' && <Message>Chargement…</Message>}

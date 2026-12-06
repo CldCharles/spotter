@@ -117,7 +117,7 @@ changer le reste.
 
 - Page `/revue` accessible au propriétaire seulement (route serveur protégée par `isOwner`,
   tests à l'appui) ; entrée depuis Mon compte.
-- Onglets : À revoir (triés par priorité), Non pertinents (repliés), Acceptés, Refusés, Livrés.
+- Onglets (cinq cases sur une ligne, avec leur nombre) : À revoir (triés par priorité), Écartés (non pertinents), Acceptés, Refusés, Livrés.
 - Carte de ticket : texte original, contexte, fiche IA (badges catégorie / effort / impact /
   pertinence, résumé, justification, doublon éventuel avec lien), auteur (identifiant).
 - Actions : **Accepter**, **Refuser** (note facultative, montrée à l'utilisateur), **Marquer comme
