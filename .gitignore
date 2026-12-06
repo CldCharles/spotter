@@ -8,3 +8,6 @@ data/
 !.env.example
 .DS_Store
 coverage/
+
+# Instructions locales pour Claude (non versionnées)
+CLAUDE.md
