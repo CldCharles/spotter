@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Plus } from 'lucide-react';
 import type { ExerciseInfo } from '../exercises/ExercisesContext';
@@ -10,6 +10,7 @@ import { api, describeError } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { LoadError } from '../components/LoadError';
 import { loadPrograms } from './loadPrograms';
+import { AlternativesSheet } from '../exercises/AlternativesSheet';
 import { ExercisePicker } from './ExercisePicker';
 import { PlannedExerciseEditor } from './PlannedExerciseEditor';
 
@@ -39,6 +40,8 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
   const [name, setName] = useState(program.name);
   const [exercises, setExercises] = useState<PlannedExercise[]>(program.exercises);
   const [picking, setPicking] = useState(false);
+  const [replacing, setReplacing] = useState<number | null>(null);
+  const exerciseIds = useMemo(() => exercises.map(plan => plan.exerciseId), [exercises]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -55,6 +58,11 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
   function add(exercise: ExerciseInfo) {
     setExercises(list => [...list, { exerciseId: exercise.id, ...DEFAULT_PLAN }]);
     setPicking(false);
+  }
+
+  function replace(exercise: ExerciseInfo) {
+    if (replacing !== null) updateAt(replacing, { exerciseId: exercise.id });
+    setReplacing(null);
   }
 
   async function save(event: FormEvent) {
@@ -102,6 +110,7 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
               onChange={changes => updateAt(index, changes)}
               onMove={offset => move(index, offset)}
               onRemove={() => setExercises(list => list.filter((_, i) => i !== index))}
+              onReplace={() => setReplacing(index)}
             />
           </li>
         ))}
@@ -120,6 +129,9 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
       </div>
 
       {picking && <ExercisePicker onPick={add} onClose={() => setPicking(false)} />}
+      {replacing !== null && exercises[replacing] && (
+        <AlternativesSheet exerciseId={exercises[replacing].exerciseId} excluded={exerciseIds} onPick={replace} onClose={() => setReplacing(null)} />
+      )}
     </form>
   );
 }

@@ -3,8 +3,9 @@ import { Navigate, useNavigate } from 'react-router';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
-import { currentExerciseIndex } from './activeWorkout';
+import { canReplace, currentExerciseIndex } from './activeWorkout';
 import { ExerciseCard } from './ExerciseCard';
+import { ReplaceExercise } from './ReplaceExercise';
 import { RestTimerBar } from './RestTimerBar';
 import { useRestTimer } from './RestTimerContext';
 import { useWakeLock } from './useWakeLock';
@@ -18,6 +19,7 @@ export function WorkoutPage() {
   const rest = useRestTimer();
   const navigate = useNavigate();
   const [chosen, setChosen] = useState<number | null>(null);
+  const [replacing, setReplacing] = useState<number | null>(null);
   const openCard = useRef<HTMLLIElement>(null);
   useWakeLock();
 
@@ -69,6 +71,7 @@ export function WorkoutPage() {
               onReopenSet={set => update({ type: 'reopen-set', exercise: index, set })}
               onAddSet={() => update({ type: 'add-set', exercise: index })}
               onRemoveSet={() => update({ type: 'remove-set', exercise: index })}
+              onReplace={canReplace(exercise) ? () => setReplacing(index) : undefined}
             />
           </li>
         ))}
@@ -86,6 +89,7 @@ export function WorkoutPage() {
         </Button>
       </div>
       <RestTimerBar />
+      {replacing !== null && <ReplaceExercise index={replacing} onClose={() => setReplacing(null)} />}
     </>
   );
 }

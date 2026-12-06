@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Program } from '../src/shared/schemas';
 import { findExercise } from '../src/shared/catalog';
-import { createWorkout, currentExerciseIndex, toWorkoutInput, workoutReducer, type ActiveWorkout } from '../src/web/workout/activeWorkout';
+import { createWorkout, currentExerciseIndex, prepareExercise, toWorkoutInput, workoutReducer, type ActiveWorkout } from '../src/web/workout/activeWorkout';
 
 const program: Program = {
   id: '6f1c3f5e-6a55-4bd0-9d0e-4b2f9a3e1c11',
@@ -74,5 +74,20 @@ describe('active workout', () => {
 
   it('has nothing to save when no set was done', () => {
     expect(toWorkoutInput(started())).toBeNull();
+  });
+
+  it('replaces an exercise, keeping the plan and computing the new suggestion', () => {
+    const plan = { ...program.exercises[0]!, exerciseId: 'dumbbell-bench-press' };
+    const last = { date: '2026-11-20T10:00:00.000Z', sets: [{ weight: 24, reps: 8 }, { weight: 24, reps: 8 }] };
+    const workout = workoutReducer(started(), { type: 'replace-exercise', exercise: 0, replacement: prepareExercise(plan, last, 'dumbbell') })!;
+    expect(workout.exercises[0]!.plan).toEqual({ ...program.exercises[0], exerciseId: 'dumbbell-bench-press' });
+    expect(workout.exercises[0]!.sets).toEqual([{ weight: 24, reps: 9, done: false }, { weight: 24, reps: 9, done: false }]);
+    expect(workout.exercises[1]).toEqual(started().exercises[1]);
+  });
+
+  it('never replaces an exercise that has a validated set', () => {
+    const before = workoutReducer(started(), { type: 'complete-set', exercise: 0, set: 0 })!;
+    const replacement = prepareExercise({ ...program.exercises[0]!, exerciseId: 'dumbbell-bench-press' }, null, 'dumbbell');
+    expect(workoutReducer(before, { type: 'replace-exercise', exercise: 0, replacement })).toBe(before);
   });
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { ArrowLeftRight, Minus, Plus } from 'lucide-react';
 import { useExercises } from '../exercises/ExercisesContext';
 import { MachineImage } from '../components/MachineImage';
 import { formatDuration, formatSets } from '../lib/format';
@@ -16,10 +16,12 @@ interface ExerciseCardProps {
   onReopenSet: (set: number) => void;
   onAddSet: () => void;
   onRemoveSet: () => void;
+  /** Absent once a set is validated: the exercise can no longer be swapped. */
+  onReplace?: () => void;
 }
 
 /** An exercise of the workout: a one-line summary when closed, every set when open. */
-export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet, onReopenSet, onAddSet, onRemoveSet }: ExerciseCardProps) {
+export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet, onReopenSet, onAddSet, onRemoveSet, onReplace }: ExerciseCardProps) {
   const { plan, sets } = exercise;
   const { find, note } = useExercises();
   const info = find(plan.exerciseId);
@@ -50,6 +52,7 @@ export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet,
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold">{info?.name ?? plan.exerciseId}</h2>
           <p className="text-sm text-muted">{[note(plan.exerciseId), `${target} · repos ${formatDuration(plan.restSeconds)}`].filter(Boolean).join(' · ')}</p>
+          {onReplace && <ReplaceButton onClick={onReplace} className="mt-1" />}
         </div>
         <MachineImage exerciseId={plan.exerciseId} size="size-20" />
       </header>
@@ -81,5 +84,14 @@ export function ExerciseCard({ exercise, open, onOpen, onEditSet, onCompleteSet,
         </button>
       </div>
     </section>
+  );
+}
+
+/** Opens the list of alternative exercises. */
+export function ReplaceButton({ onClick, className = '' }: { onClick: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClick} className={`-ml-1 flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1 text-sm text-accent ${className}`}>
+      <ArrowLeftRight size={16} className="shrink-0" /> Exercice alternatif
+    </button>
   );
 }

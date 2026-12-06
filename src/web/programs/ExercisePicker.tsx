@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { Plus, X } from 'lucide-react';
 import { EQUIPMENT, MUSCLES, type Equipment, type Muscle } from '../../shared/catalog';
 import { Button } from '../components/Button';
-import { MachineImage } from '../components/MachineImage';
 import { Message } from '../components/Message';
+import { ExerciseRow } from '../exercises/ExerciseRow';
 import { useExercises, type ExerciseInfo } from '../exercises/ExercisesContext';
 import { describeError } from '../lib/api';
 import { EQUIPMENT_LABELS, MUSCLE_LABELS } from '../lib/format';
@@ -63,15 +63,7 @@ export function ExercisePicker({ onPick, onClose }: ExercisePickerProps) {
       <ul className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-4 pb-[env(safe-area-inset-bottom)]">
         {results.map(exercise => (
           <li key={exercise.id}>
-            <button type="button" onClick={() => onPick(exercise)} className="flex min-h-16 w-full items-center gap-3 border-b border-line py-2 text-left active:bg-surface">
-              <MachineImage exerciseId={exercise.id} size="size-14" />
-              <span className="min-w-0">
-                <span className="block">{exercise.name}</span>
-                <span className="text-sm text-muted">
-                  {exercise.custom ? `Mon exercice · ${EQUIPMENT_LABELS[exercise.equipment]}` : note(exercise.id) ?? EQUIPMENT_LABELS[exercise.equipment]}
-                </span>
-              </span>
-            </button>
+            <ExerciseRow exercise={exercise} onPick={onPick} />
           </li>
         ))}
         {results.length === 0 && <li className="py-6 text-center text-muted">Aucun exercice trouvé.</li>}

@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useReducer, useSta
 import type { Program } from '../../shared/schemas';
 import { api } from '../lib/api';
 import { readJson, writeJson } from '../lib/storage';
-import { createWorkout, toWorkoutInput, workoutReducer, type ActiveWorkout, type WorkoutAction } from './activeWorkout';
+import { createWorkout, prepareExercise, toWorkoutInput, workoutReducer, type ActiveWorkout, type WorkoutAction } from './activeWorkout';
 import { addToOutbox, flushOutbox, pendingWorkouts } from './outbox';
 import { useExercises } from '../exercises/ExercisesContext';
 
@@ -11,7 +11,7 @@ import { useExercises } from '../exercises/ExercisesContext';
 
 const KEY = 'spotter.active-workout';
 
-type SetAction = Extract<WorkoutAction, { exercise: number }>;
+type SetAction = Exclude<Extract<WorkoutAction, { exercise: number }>, { type: 'replace-exercise' }>;
 
 interface WorkoutContextValue {
   workout: ActiveWorkout | null;
@@ -19,6 +19,8 @@ interface WorkoutContextValue {
   pendingCount: number;
   start: (program: Program) => Promise<void>;
   update: (action: SetAction) => void;
+  /** Swaps an exercise not started yet for another, with the same sets, reps and rest. */
+  replaceExercise: (index: number, exerciseId: string) => Promise<void>;
   /** Saves the done sets. Returns false when there is nothing to save. */
   finish: () => Promise<boolean>;
   discard: () => void;
@@ -52,6 +54,14 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'start', workout: createWorkout(program, last, equipmentOf) });
     },
     update: action => dispatch(action),
+    replaceExercise: async (index, exerciseId) => {
+      const plan = workout?.exercises[index]?.plan;
+      if (!plan) return;
+      // Without a connection, replace anyway: only the "last time" hint is missing.
+      const last = await api.lastPerformances().then(all => all[exerciseId] ?? null).catch(() => null);
+      const replacement = prepareExercise({ ...plan, exerciseId }, last, equipmentOf(exerciseId));
+      dispatch({ type: 'replace-exercise', exercise: index, replacement });
+    },
     finish: async () => {
       if (!workout) return false;
       const input = toWorkoutInput(workout);

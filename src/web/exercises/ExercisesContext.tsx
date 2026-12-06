@@ -1,19 +1,16 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { catalogFor, findExercise, SINCHON_NOTES, type Equipment, type Exercise, type GymId, type Pattern } from '../../shared/catalog';
+import { catalogFor, findExercise, SINCHON_NOTES, type Equipment, type GymId } from '../../shared/catalog';
 import { machineImage } from '../../shared/machine-images';
 import { CUSTOM_PREFIX, type CustomExercise, type CustomExerciseInput } from '../../shared/schemas';
 import { api } from '../lib/api';
 import { readJson, writeJson } from '../lib/storage';
+import type { ExerciseInfo } from './types';
 
 // The exercises a user works with: the catalog for their gym, plus the exercises they created.
 // Screens ask this context instead of the catalog, so a custom exercise shows up everywhere
 // (programs, workouts, history, stats) like any other.
 
-/** A catalog or custom exercise, as screens use it. */
-export interface ExerciseInfo extends Omit<Exercise, 'pattern'> {
-  pattern: Pattern | null;
-  custom?: true;
-}
+export type { ExerciseInfo };
 
 interface ExercisesValue {
   /** Exercises to choose from: the user's gym catalog, then their own. */

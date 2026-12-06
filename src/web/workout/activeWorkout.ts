@@ -37,6 +37,7 @@ export type WorkoutAction =
   | { type: 'reopen-set'; exercise: number; set: number }
   | { type: 'add-set'; exercise: number }
   | { type: 'remove-set'; exercise: number }
+  | { type: 'replace-exercise'; exercise: number; replacement: ActiveExercise }
   | { type: 'end' };
 
 /** Builds a new workout from a program, prefilled with the suggested load and reps. */
@@ -50,21 +51,32 @@ export function createWorkout(
     programId: program.id,
     programName: program.name,
     startedAt: new Date().toISOString(),
-    exercises: program.exercises.map(plan => {
-      const last = lastPerformances[plan.exerciseId] ?? null;
-      const equipment = equipmentOf(plan.exerciseId);
-      const suggestion = last ? suggestNext(plan, last.sets, LOAD_STEP[equipment]) : null;
-      // No history: the load is left empty (0 only makes sense for bodyweight work).
-      const weight = suggestion?.weight ?? (equipment === 'bodyweight' ? 0 : null);
-      const first: DraftSet = { weight, reps: suggestion?.reps ?? plan.repsMax, done: false };
-      return { plan, last, suggestion, sets: Array.from({ length: plan.sets }, () => ({ ...first })) };
-    }),
+    exercises: program.exercises.map(plan => prepareExercise(plan, lastPerformances[plan.exerciseId] ?? null, equipmentOf(plan.exerciseId))),
   };
+}
+
+/** One exercise ready to be done: its sets prefilled with the suggested load and reps. */
+export function prepareExercise(plan: PlannedExercise, last: LastPerformance | null, equipment: Equipment): ActiveExercise {
+  const suggestion = last ? suggestNext(plan, last.sets, LOAD_STEP[equipment]) : null;
+  // No history: the load is left empty (0 only makes sense for bodyweight work).
+  const weight = suggestion?.weight ?? (equipment === 'bodyweight' ? 0 : null);
+  const first: DraftSet = { weight, reps: suggestion?.reps ?? plan.repsMax, done: false };
+  return { plan, last, suggestion, sets: Array.from({ length: plan.sets }, () => ({ ...first })) };
+}
+
+/** An exercise can be swapped for another until one of its sets is validated. */
+export function canReplace(exercise: ActiveExercise) {
+  return !exercise.sets.some(set => set.done);
 }
 
 export function workoutReducer(state: ActiveWorkout | null, action: WorkoutAction): ActiveWorkout | null {
   if (action.type === 'start') return action.workout;
   if (!state || action.type === 'end') return null;
+  if (action.type === 'replace-exercise') {
+    const before = state.exercises[action.exercise];
+    if (!before || !canReplace(before)) return state; // never lose a validated set
+    return { ...state, exercises: state.exercises.map((exercise, index) => (index === action.exercise ? action.replacement : exercise)) };
+  }
 
   return {
     ...state,
@@ -72,7 +84,7 @@ export function workoutReducer(state: ActiveWorkout | null, action: WorkoutActio
   };
 }
 
-function updateExercise(exercise: ActiveExercise, action: Exclude<WorkoutAction, { type: 'start' | 'end' }>): ActiveExercise {
+function updateExercise(exercise: ActiveExercise, action: Exclude<WorkoutAction, { type: 'start' | 'end' | 'replace-exercise' }>): ActiveExercise {
   const sets = [...exercise.sets];
   switch (action.type) {
     case 'edit-set': {

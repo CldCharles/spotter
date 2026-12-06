@@ -8,6 +8,11 @@ la charge et les répétitions de la prochaine fois.
 - **Séance** : un seul écran vertical. L’exercice en cours est ouvert, une touche valide la série
   et lance le repos. La charge et les répétitions de la dernière fois sont affichées.
 - **Progression** : suggestion par « double progression » (voir plus bas).
+- **Exercice alternatif** : machine prise ou absente ? Sur chaque exercice (en séance tant qu’aucune
+  série n’est validée, et dans l’éditeur de programme), l’app propose d’abord les exercices au même
+  schéma de mouvement, puis ceux du même groupe musculaire, parmi le catalogue de ta salle et tes
+  exercices, sans ceux déjà prévus. En séance, on remplace pour aujourd’hui ou aussi dans le programme.
+  Règles simples, sans IA (`src/web/exercises/alternatives.ts`).
 - **Calendrier** en page d’accueil : jours d’entraînement du mois, détail des séances d’un jour.
 - **Stats** : séances par semaine, courbe de progression par exercice (1RM estimé), records.
 - **Corps** : taille et date de naissance, mesures datées (poids, masse grasse, tour de taille),
