@@ -19,6 +19,12 @@ export function PrivacyPage() {
             <li>Si tu les saisis : taille, date de naissance, poids, masse grasse, tour de taille.</li>
           </ul>
         </Section>
+        <Section title="Signalements et idées">
+          Quand tu signales un bug ou proposes une idée, Spotter enregistre ton texte et un contexte technique
+          affiché avant l’envoi : l’écran d’où tu viens, la version de l’app et ton appareil (navigateur et
+          système). Le propriétaire les lit ; pour les trier, il les fait analyser par Claude, l’assistant
+          d’Anthropic, depuis son propre ordinateur. Ils sont gardés tant que ton compte existe et supprimés avec lui.
+        </Section>
         <Section title="Pourquoi">
           Uniquement pour faire fonctionner ton carnet d’entraînement. Pas de publicité, pas de revente, pas de
           partage avec d’autres utilisateurs ni avec des tiers, pas d’outil de suivi ou de mesure d’audience.

@@ -49,6 +49,10 @@ export function HomePage() {
       <WorkoutCalendar />
 
       {!workout && <ProgramLauncher />}
+
+      <p className="mt-8 text-center text-sm">
+        <Link to="/signaler" className="inline-flex min-h-11 items-center px-2 text-muted underline">Un bug ? Une idée ?</Link>
+      </p>
     </>
   );
 }

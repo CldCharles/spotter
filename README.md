@@ -25,6 +25,10 @@ la charge et les répétitions de la prochaine fois.
   et programmes recréés à partir d’un export CSV de l’app Strong. Le fichier est lu dans le
   navigateur ; les exercices sont reconnus grâce à leurs noms Strong dans le catalogue, les autres
   deviennent des exercices personnels. Réimporter le même fichier ne crée pas de doublons.
+- **Signalements et idées** (« Mon compte → Signaler », ou « Un bug ? Une idée ? » en bas de l’accueil) :
+  le texte et un contexte technique affiché avant l’envoi. Chacun suit ses signalements (Reçu, En étude,
+  Accepté, Livré, Pas retenu). Une tâche planifiée Claude Code les trie une fois par jour ; le propriétaire
+  décide dans la file de revue (`/revue`). Voir [docs/feedback-system.md](docs/feedback-system.md).
 - **Installable** sur l’écran d’accueil (PWA).
 - **Mode démo** sans compte (« Essayer la démo » sur l’écran de connexion), avec des données fictives.
 
@@ -36,12 +40,14 @@ src/
     catalog.ts       Catalogue : exercices génériques (avec leurs noms Strong) et machines
                      de Gymbox Sinchon 1 ; schéma de mouvement de chaque exercice
     schemas.ts       Schémas Zod : la forme des données, validée par le serveur
+    tickets.ts       Signalements : schémas, fiche de tri, priorité calculée par le code
     progression.ts   Règle de progression (fonction pure)
     stats.ts         Statistiques : 1RM estimé, records, séances par semaine, IMC, âge
   server/      API Express + SQLite
     auth/            Compte unique, sessions, protection CSRF
     training/        Programmes et séances (repository + routes)
     body/            Profil et mesures corporelles
+    tickets/         Signalements, file de revue (propriétaire), commandes export / apply du tri
     app.ts           Assemblage : sécurité, routes, fichiers de l’app
   web/         App React
     auth/            AuthContext : qui est connecté
@@ -51,6 +57,8 @@ src/
     stats/           Statistiques
     body/            Profil et mesures corporelles
     home/            Accueil : calendrier et lancement d’une séance
+    feedback/        Signaler un bug ou une idée, suivre ses signalements
+    review/          File de revue du propriétaire
     components/      Composants d’interface partagés
 ```
 
@@ -139,6 +147,9 @@ propre base et une limite de mémoire. Caddy sert `https://gym.joglapv.com` vers
 - Première installation : `sudo bash deploy/setup.sh gym.joglapv.com`
 - Mise à jour : `sudo bash /opt/spotter/app/deploy/update.sh`
 - Sauvegarde quotidienne de la base dans `/var/backups/spotter` (14 jours).
+- Tri des signalements : l’utilisateur système `spotter-tickets` n’a qu’une clé SSH à commande forcée
+  (`deploy/tickets-gate.sh`), qui ne lance que `export` ou `apply` en tant que `spotter` (règle
+  sudoers limitée à ces deux commandes exactes).
 - Prérequis installés par le portfolio : Node.js 22, Caddy, `sqlite3` (sauvegardes) et le
   Caddyfile qui importe `/etc/caddy/sites/*.caddy`.
 - Pendant une mise à jour (quelques secondes de compilation), une page ouverte dans un

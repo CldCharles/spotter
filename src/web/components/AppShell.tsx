@@ -2,12 +2,14 @@ import { NavLink, Outlet } from 'react-router';
 import { ChartColumn, Dumbbell, House, PersonStanding, Timer } from 'lucide-react';
 import { useWorkout } from '../workout/WorkoutContext';
 import { DemoBanner } from '../demo/DemoBanner';
+import { useTrackScreen } from '../feedback/lastScreen';
 
 // Screen frame: content on top, tab bar at the bottom within thumb reach.
 // The "Séance" tab appears only while a workout is in progress.
 
 export function AppShell() {
   const { workout } = useWorkout();
+  useTrackScreen();
   const tabs = [
     { to: '/', label: 'Accueil', icon: House },
     ...(workout ? [{ to: '/seance', label: 'Séance', icon: Timer }] : []),

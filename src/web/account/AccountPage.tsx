@@ -26,11 +26,21 @@ export function AccountPage() {
     <>
       <PageHeader title="Mon compte" subtitle={user.isOwner ? `${user.username} · propriétaire` : user.username} back="/" />
       <div className="space-y-4">
+        {user.isOwner && !demo && (
+          <Link to="/revue" className="block rounded-2xl bg-surface p-4">
+            <span className="block font-medium">File de revue</span>
+            <span className="text-sm text-muted">Les signalements et idées triés, à accepter ou refuser.</span>
+          </Link>
+        )}
         {user.isOwner && <Invitations />}
         <GymChoice />
         <Link to="/import" className="block rounded-2xl bg-surface p-4">
           <span className="block font-medium">Importer depuis Strong</span>
           <span className="text-sm text-muted">Ton historique, ton calendrier et tes programmes, à partir d’un export de l’app Strong.</span>
+        </Link>
+        <Link to="/signaler" className="block rounded-2xl bg-surface p-4">
+          <span className="block font-medium">Signaler un bug ou suggérer une idée</span>
+          <span className="text-sm text-muted">Et suivre ce que deviennent tes signalements.</span>
         </Link>
         <MyExercises />
         <PasswordForm />

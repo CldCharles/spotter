@@ -10,6 +10,8 @@ import { AppShell } from './components/AppShell';
 import { BodyPage } from './body/BodyPage';
 import { HomePage } from './home/HomePage';
 import { ImportPage } from './import/ImportPage';
+import { FeedbackPage } from './feedback/FeedbackPage';
+import { ReviewPage } from './review/ReviewPage';
 import { ProgramEditorPage } from './programs/ProgramEditorPage';
 import { ProgramsPage } from './programs/ProgramsPage';
 import { StatsPage } from './stats/StatsPage';
@@ -45,6 +47,8 @@ export function App() {
                 <Route path="corps" element={<BodyPage />} />
                 <Route path="compte" element={<AccountPage />} />
                 <Route path="import" element={<ImportPage />} />
+                <Route path="signaler" element={<FeedbackPage />} />
+                <Route path="revue" element={<ReviewPage />} />
                 <Route path="confidentialite" element={<PrivacyPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

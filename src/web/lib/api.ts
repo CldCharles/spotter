@@ -3,6 +3,7 @@ import type {
   Workout, WorkoutInput,
 } from '../../shared/schemas';
 import type { GymId } from '../../shared/catalog';
+import type { Decision, MyTicket, ReviewTicket, TicketInput } from '../../shared/tickets';
 
 // Client for the Spotter API. Every call sends the session cookie automatically (same origin)
 // and turns a non-2xx response into an ApiError carrying the server code. A weak signal in the
@@ -77,6 +78,11 @@ const httpApi = {
   saveProfile: (profile: BodyProfile) => request<BodyProfile>('PUT', '/body/profile', profile),
   saveMeasurement: (id: string, measurement: MeasurementInput) => request<Measurement>('PUT', `/body/measurements/${id}`, measurement),
   deleteMeasurement: (id: string) => request<void>('DELETE', `/body/measurements/${id}`),
+
+  sendTicket: (id: string, ticket: TicketInput) => request<{ id: string }>('PUT', `/tickets/${id}`, ticket),
+  myTickets: () => request<MyTicket[]>('GET', '/tickets'),
+  reviewTickets: () => request<ReviewTicket[]>('GET', '/review/tickets'),
+  decideTicket: (id: string, decision: Decision) => request<void>('POST', `/review/tickets/${id}/decision`, decision),
 };
 
 export type Api = typeof httpApi;

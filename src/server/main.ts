@@ -7,6 +7,7 @@ import { openDatabase } from './database.js';
 import { createTrainingRepository } from './training/repository.js';
 import { createBodyRepository } from './body/repository.js';
 import { createExerciseRepository } from './exercises/repository.js';
+import { createTicketRepository } from './tickets/repository.js';
 
 const config = loadConfig();
 const db = openDatabase(config.databasePath);
@@ -19,6 +20,7 @@ const app = createApp({
   training: createTrainingRepository(db),
   body: createBodyRepository(db),
   exercises: createExerciseRepository(db),
+  tickets: createTicketRepository(db),
   webDirectory: config.production && existsSync(webDirectory) ? webDirectory : undefined,
 });
 

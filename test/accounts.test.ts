@@ -7,6 +7,7 @@ import { openDatabase } from '../src/server/database';
 import { createTrainingRepository } from '../src/server/training/repository';
 import { createBodyRepository } from '../src/server/body/repository';
 import { createExerciseRepository } from '../src/server/exercises/repository';
+import { createTicketRepository } from '../src/server/tickets/repository';
 
 // Several users: invitations, places, and above all that nobody reaches anyone else's data.
 
@@ -32,7 +33,7 @@ async function setup() {
   const db = openDatabase(':memory:');
   const auth = createAuthService(db, { maxUsers: config.maxUsers });
   await auth.setOwner('charles', OWNER_PASSWORD);
-  const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db), exercises: createExerciseRepository(db) });
+  const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db), exercises: createExerciseRepository(db), tickets: createTicketRepository(db) });
   const owner = request.agent(app);
   await owner.post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: OWNER_PASSWORD }).expect(204);
   const invite = async () => (await owner.post('/api/account/invitations').set('Origin', ORIGIN).expect(201)).body.code as string;

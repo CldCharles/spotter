@@ -30,7 +30,7 @@ it('moves a single-user database to several users, all existing data owned by th
 
   const db = openDatabase(path);
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(4);
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
     expect(db.prepare('SELECT id, username, is_owner, gym FROM users').all()).toEqual([{ id: 1, username: 'charles', is_owner: 1, gym: 'gymbox-sinchon-1' }]);
     for (const table of ['sessions', 'programs', 'workouts', 'body_profile', 'body_measurements']) {
       expect(db.prepare(`SELECT user_id FROM ${table}`).all(), table).toEqual([{ user_id: 1 }]);
@@ -38,7 +38,7 @@ it('moves a single-user database to several users, all existing data owned by th
     expect(db.pragma('foreign_key_check')).toEqual([]);
     // Deleting a user deletes everything that belongs to them.
     db.prepare('DELETE FROM users WHERE id = 1').run();
-    for (const table of ['sessions', 'programs', 'workouts', 'body_profile', 'body_measurements']) {
+    for (const table of ['sessions', 'programs', 'workouts', 'body_profile', 'body_measurements', 'tickets']) {
       expect(db.prepare(`SELECT count(*) AS n FROM ${table}`).get(), table).toEqual({ n: 0 });
     }
   } finally { db.close(); }
@@ -73,4 +73,24 @@ it('never gives a deleted account’s id to a new account', () => {
   db.prepare('DELETE FROM users WHERE id = ?').run(deleted);
   expect(add('tom')).toBeGreaterThan(deleted);
   db.close();
+});
+
+it('adds the tickets table to a version 4 database, keeping its data', () => {
+  dir = mkdtempSync(join(tmpdir(), 'spotter-'));
+  const path = join(dir, 'v4.sqlite');
+  const v4 = openDatabase(path);
+  v4.pragma('user_version = 4');
+  v4.exec('DROP TABLE tickets');
+  v4.prepare("INSERT INTO users (username, password_hash, is_owner, created_at) VALUES ('charles', 'h', 1, 'now')").run();
+  v4.prepare("INSERT INTO programs VALUES ('p1', 1, 'Pull', '[]', '2026-11-01')").run();
+  v4.close();
+
+  const db = openDatabase(path);
+  try {
+    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.prepare('SELECT count(*) AS n FROM programs').get()).toEqual({ n: 1 });
+    db.prepare("INSERT INTO tickets (id, user_id, kind, text, context, created_at, status) VALUES ('t1', 1, 'bug', 'Un bug précis', '{}', 'now', 'new')").run();
+    db.prepare('DELETE FROM users WHERE id = 1').run();
+    expect(db.prepare('SELECT count(*) AS n FROM tickets').get()).toEqual({ n: 0 });
+  } finally { db.close(); }
 });

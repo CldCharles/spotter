@@ -11,6 +11,11 @@ systemctl daemon-reload
 systemctl enable --quiet spotter spotter-backup.timer
 systemctl start spotter-backup.timer
 
+# Garde de la clé SSH de tri des signalements : une copie appartenant à root, hors du dossier
+# de l'app (modifiable par spotter) et lisible par spotter-tickets.
+install -d -o root -g root -m 755 /usr/local/lib/spotter
+install -o root -g root -m 755 "$app/deploy/tickets-gate.sh" /usr/local/lib/spotter/tickets-gate.sh
+
 # Site Caddy : redémarrer Caddy coupe aussi le portfolio une seconde, donc seulement si le
 # bloc de site a changé. Le nouveau fichier est validé avant de remplacer l'ancien.
 domain="$(sed -n 's#^PUBLIC_ORIGIN=https://##p' /etc/spotter/spotter.env)"

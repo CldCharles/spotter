@@ -134,6 +134,21 @@ const MIGRATIONS = [
      created_at TEXT NOT NULL
    );
    CREATE INDEX custom_exercises_by_user ON custom_exercises (user_id);`,
+  // v5: bug reports and ideas sent by users, sorted by an AI triage, decided by the owner.
+  `CREATE TABLE tickets (
+     id TEXT PRIMARY KEY,
+     user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     kind TEXT NOT NULL,
+     text TEXT NOT NULL,
+     context TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     status TEXT NOT NULL,
+     triage TEXT,
+     decision_note TEXT,
+     decided_at TEXT
+   );
+   CREATE INDEX tickets_by_status ON tickets (status, created_at);
+   CREATE INDEX tickets_by_user ON tickets (user_id, created_at);`,
 ];
 
 export function openDatabase(path: string): Db {
@@ -142,6 +157,22 @@ export function openDatabase(path: string): Db {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   migrate(db);
+  return db;
+}
+
+/**
+ * For the ticket commands, which run beside the server: never creates nor migrates a
+ * database (only the server does), and refuses one that is not at the code's version,
+ * for example in the middle of an update. A concurrent writer is waited for (5 s by default).
+ */
+export function openCurrentDatabase(path: string, { readonly }: { readonly: boolean }): Db {
+  const db = new Database(path, { readonly, fileMustExist: true });
+  db.pragma('foreign_keys = ON');
+  const version = db.pragma('user_version', { simple: true }) as number;
+  if (version !== MIGRATIONS.length) {
+    db.close();
+    throw new Error(`Base en version ${version}, code en version ${MIGRATIONS.length} : réessayer après la mise à jour.`);
+  }
   return db;
 }
 

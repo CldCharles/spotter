@@ -99,4 +99,10 @@ export const demoApi: Api = {
     return measurement;
   },
   deleteMeasurement: async id => update(data => { data.body.measurements = without(data.body.measurements, id); }),
+
+  // Reports reach the owner: they need a real account.
+  sendTicket: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  myTickets: async () => [],
+  reviewTickets: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  decideTicket: async () => { throw new ApiError(403, 'DEMO_MODE'); },
 };

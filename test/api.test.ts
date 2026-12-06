@@ -7,6 +7,7 @@ import { openDatabase } from '../src/server/database';
 import { createTrainingRepository } from '../src/server/training/repository';
 import { createBodyRepository } from '../src/server/body/repository';
 import { createExerciseRepository } from '../src/server/exercises/repository';
+import { createTicketRepository } from '../src/server/tickets/repository';
 
 const ORIGIN = 'https://gym.example.com';
 const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3 };
@@ -26,7 +27,7 @@ async function setup() {
   const db = openDatabase(':memory:');
   const auth = createAuthService(db, { maxUsers: config.maxUsers });
   await auth.setOwner('charles', 'un-mot-de-passe-solide');
-  const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db), exercises: createExerciseRepository(db) });
+  const app = createApp({ config, auth, training: createTrainingRepository(db), body: createBodyRepository(db), exercises: createExerciseRepository(db), tickets: createTicketRepository(db) });
   const agent = request.agent(app);
   await agent.post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: 'un-mot-de-passe-solide' }).expect(204);
   return { app, agent, auth };
