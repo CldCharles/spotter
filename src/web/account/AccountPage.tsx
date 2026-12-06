@@ -12,6 +12,7 @@ import { Card } from '../components/Card';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
 import { api, ApiError, describeError } from '../lib/api';
+import { invalidMessage } from '../lib/validate';
 import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from '../auth/google';
 
 const field = 'min-h-12 w-full rounded-xl bg-raised px-4 outline-none placeholder:text-muted';
@@ -119,6 +120,8 @@ function PasswordForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    const invalid = invalidMessage(form);
+    if (invalid) { setMessage({ tone: 'error', text: invalid }); return; }
     const data = new FormData(form);
     const next = String(data.get('next'));
     if (next !== String(data.get('confirmation'))) { setMessage({ tone: 'error', text: 'Les deux mots de passe ne correspondent pas.' }); return; }
@@ -133,7 +136,7 @@ function PasswordForm() {
 
   return (
     <Card title="Changer de mot de passe">
-      <form onSubmit={submit} className="space-y-2">
+      <form noValidate onSubmit={submit} className="space-y-2">
         <input name="current" type="password" required autoComplete="current-password" placeholder="Mot de passe actuel" className={field} />
         <input name="next" type="password" required minLength={12} autoComplete="new-password" placeholder="Nouveau (12 caractères minimum)" className={field} />
         <input name="confirmation" type="password" required minLength={12} autoComplete="new-password" placeholder="Confirmer le nouveau" className={field} />
@@ -151,9 +154,12 @@ function DeleteAccount() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const invalid = invalidMessage(event.currentTarget);
+    if (invalid) { setError(invalid); return; }
+    const password = String(new FormData(event.currentTarget).get('password'));
     if (!window.confirm('Supprimer définitivement ton compte, tes programmes, tes séances et tes mesures ?')) return;
     try {
-      await api.deleteAccount(String(new FormData(event.currentTarget).get('password')));
+      await api.deleteAccount(password);
       forget();
     } catch (failure) {
       setError(explain(failure));
@@ -162,7 +168,7 @@ function DeleteAccount() {
 
   return (
     <Card title="Supprimer mon compte">
-      <form onSubmit={submit} className="space-y-2">
+      <form noValidate onSubmit={submit} className="space-y-2">
         <p className="text-sm text-muted">Efface immédiatement ton compte et toutes tes données. Impossible à annuler.</p>
         <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe" className={field} />
         {error && <Message tone="error">{error}</Message>}
@@ -184,6 +190,8 @@ function GoogleAccount({ result, enabled, hasPassword }: { result: string | null
 
   async function link(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const invalid = invalidMessage(event.currentTarget);
+    if (invalid) { setMessage({ tone: 'error', text: invalid }); return; }
     const password = String(new FormData(event.currentTarget).get('password'));
     setBusy(true);
     setMessage(null);
@@ -209,7 +217,7 @@ function GoogleAccount({ result, enabled, hasPassword }: { result: string | null
         </>
       ) : (
         <>
-          <form onSubmit={link} className="space-y-2">
+          <form noValidate onSubmit={link} className="space-y-2">
             <p className="text-sm text-muted">Pour te connecter avec Google au lieu de ton mot de passe. Ton mot de passe continue de marcher.</p>
             <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe actuel" className={field} />
             <Button type="submit" className="w-full" disabled={busy || !enabled}><GoogleLogo /> Relier mon compte Google</Button>

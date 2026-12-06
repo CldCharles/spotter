@@ -13,6 +13,7 @@ import { loadPrograms } from './loadPrograms';
 import { AlternativesSheet } from '../exercises/AlternativesSheet';
 import { ExercisePicker } from './ExercisePicker';
 import { PlannedExerciseEditor } from './PlannedExerciseEditor';
+import { invalidMessage } from '../lib/validate';
 
 const DEFAULT_PLAN = { sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90 };
 
@@ -67,6 +68,8 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    const invalid = invalidMessage(event.currentTarget as HTMLFormElement);
+    if (invalid) { setError(invalid); return; }
     setSaving(true);
     setError('');
     try {
@@ -85,7 +88,7 @@ function ProgramForm({ program, isNew }: ProgramFormProps) {
   }
 
   return (
-    <form onSubmit={save}>
+    <form noValidate onSubmit={save}>
       <PageHeader title={isNew ? 'Nouveau programme' : 'Modifier le programme'} back="/programmes" />
       <label className="mb-4 block space-y-1">
         <span className="text-sm text-muted">Nom</span>

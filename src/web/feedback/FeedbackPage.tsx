@@ -71,7 +71,7 @@ function ReportForm({ onSent }: { onSent: () => void }) {
 
   return (
     <Card title="Nouveau signalement">
-      <form onSubmit={submit} className="space-y-3">
+      <form noValidate onSubmit={submit} className="space-y-3">
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type">
           <KindButton value="bug" current={kind} onChoose={setKind} icon={<Bug size={18} />} />
           <KindButton value="idea" current={kind} onChoose={setKind} icon={<Lightbulb size={18} />} />

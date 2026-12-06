@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { useAuth } from './AuthContext';
 import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from './google';
+import { invalidMessage } from '../lib/validate';
 
 const ERRORS: Record<string, string> = {
   INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
@@ -28,6 +29,8 @@ export function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const invalid = invalidMessage(event.currentTarget);
+    if (invalid) { setError(invalid); return; }
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError('');
@@ -50,7 +53,7 @@ export function LoginPage() {
           <p className="my-4 text-center text-sm text-muted">ou avec ton identifiant</p>
         </>
       )}
-      <form onSubmit={submit} className="space-y-3">
+      <form noValidate onSubmit={submit} className="space-y-3">
         <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="Identifiant" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
         <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
         {error && <Message tone="error">{error}</Message>}

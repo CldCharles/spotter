@@ -5,6 +5,7 @@ import { Card } from '../components/Card';
 import { Message } from '../components/Message';
 import { NumberField } from '../components/NumberField';
 import { api, describeError } from '../lib/api';
+import { invalidMessage } from '../lib/validate';
 
 /** Empty field → null; otherwise the number typed (comma or dot). */
 const optionalNumber = (value: FormDataEntryValue | null) => {
@@ -19,6 +20,8 @@ export function MeasurementForm({ onSaved }: { onSaved: () => void }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const invalid = invalidMessage(event.currentTarget);
+    if (invalid) { setError(invalid); return; }
     const form = event.currentTarget;
     const data = new FormData(form);
     setSaving(true);
@@ -41,7 +44,7 @@ export function MeasurementForm({ onSaved }: { onSaved: () => void }) {
 
   return (
     <Card title="Nouvelle mesure">
-      <form onSubmit={submit} className="space-y-3">
+      <form noValidate onSubmit={submit} className="space-y-3">
         <label className="block space-y-1">
           <span className="text-sm text-muted">Date</span>
           <input type="date" name="date" required defaultValue={localDateKey(new Date())} max={localDateKey(new Date())} className="min-h-12 w-full rounded-xl bg-raised px-3 outline-none" />

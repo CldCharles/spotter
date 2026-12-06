@@ -7,6 +7,7 @@ import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { api, ApiError, describeError } from '../lib/api';
 import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from '../auth/google';
+import { invalidMessage } from '../lib/validate';
 
 const ERRORS: Record<string, string> = {
   INVALID_INVITATION: 'Ce code d’invitation n’existe pas ou a déjà servi.',
@@ -35,6 +36,8 @@ export function SignupPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const invalid = invalidMessage(event.currentTarget);
+    if (invalid) { setError(invalid); return; }
     const form = new FormData(event.currentTarget);
     if (withGoogle) {
       setBusy(true);
@@ -63,7 +66,7 @@ export function SignupPage() {
         Sur invitation uniquement.{seats && ` ${seats.max - seats.used} place${seats.max - seats.used > 1 ? 's' : ''} restante${seats.max - seats.used > 1 ? 's' : ''} sur ${seats.max}.`}
       </p>
       {full && <Message tone="error">Toutes les places sont prises pour le moment.</Message>}
-      <form onSubmit={submit} className="space-y-3">
+      <form noValidate onSubmit={submit} className="space-y-3">
         <input name="code" required defaultValue={params.get('code') ?? ''} autoCapitalize="characters" autoComplete="off" placeholder="Code d’invitation (ex. K7QP-M2XD)" className={field} />
         <input name="username" required minLength={3} maxLength={32} autoCapitalize="none" autoComplete="username" placeholder="Identifiant" className={field} />
         {google && (

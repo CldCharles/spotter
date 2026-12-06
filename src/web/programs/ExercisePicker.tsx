@@ -8,6 +8,7 @@ import { ExerciseRow } from '../exercises/ExerciseRow';
 import { useExercises, type ExerciseInfo } from '../exercises/ExercisesContext';
 import { describeError } from '../lib/api';
 import { EQUIPMENT_LABELS, MUSCLE_LABELS } from '../lib/format';
+import { invalidMessage } from '../lib/validate';
 
 interface ExercisePickerProps {
   onPick: (exercise: ExerciseInfo) => void;
@@ -93,6 +94,8 @@ function CreateExercise({ name, muscle, onCreated, onCancel }: CreateExercisePro
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const invalid = invalidMessage(event.currentTarget);
+    if (invalid) { setError(invalid); return; }
     event.stopPropagation(); // React events cross portals: do not also submit the program form
     const data = new FormData(event.currentTarget);
     try {
@@ -109,7 +112,7 @@ function CreateExercise({ name, muscle, onCreated, onCancel }: CreateExercisePro
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-2xl bg-surface p-3">
+    <form noValidate onSubmit={submit} className="space-y-2 rounded-2xl bg-surface p-3">
       <p className="font-medium">Nouvel exercice</p>
       <input name="name" required maxLength={60} defaultValue={name} placeholder="Nom de l’exercice" className="min-h-12 w-full rounded-xl bg-raised px-4 outline-none placeholder:text-muted" />
       <div className="grid grid-cols-2 gap-2">
