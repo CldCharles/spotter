@@ -20,6 +20,7 @@ interface AuthContextValue {
   signup: (code: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   setGym: (gym: GymId | null) => Promise<void>;
+  unlinkGoogle: () => Promise<void>;
   /** After the account was deleted: forget the user on this phone. */
   forget: () => void;
   startDemo: () => void;
@@ -29,7 +30,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** The last signed-in user, to open the app offline in the gym. Not a secret: no token. */
 const LAST_USER = 'spotter-last-user';
-const DEMO_USER: CurrentUser = { id: 0, username: 'Invité', isOwner: false, gym: 'gymbox-sinchon-1' };
+const DEMO_USER: CurrentUser = { id: 0, username: 'Invité', isOwner: false, gym: 'gymbox-sinchon-1', google: null, hasPassword: true };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
@@ -91,6 +92,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setGym: async gym => {
       const user = await api.setGym(gym);
       signIn(user, isDemo());
+    },
+    unlinkGoogle: async () => {
+      signIn(await api.unlinkGoogle(), isDemo());
     },
     forget: () => {
       // The account is gone: remove everything this phone kept for it.

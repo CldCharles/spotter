@@ -12,6 +12,7 @@ import { exerciseRoutes } from './exercises/routes.js';
 import type { TicketRepository } from './tickets/repository.js';
 import { reviewRoutes, ticketRoutes } from './tickets/routes.js';
 import type { Config } from './config.js';
+import type { GoogleClient } from './auth/google.js';
 import { MACHINE_IMAGE_ORIGINS } from '../shared/machine-images.js';
 
 interface Dependencies {
@@ -21,11 +22,13 @@ interface Dependencies {
   body: BodyRepository;
   exercises: ExerciseRepository;
   tickets: TicketRepository;
+  /** Sign-in with Google, when configured. */
+  google?: GoogleClient | null;
   /** Built front-end (dist/web), served in production. */
   webDirectory?: string;
 }
 
-export function createApp({ config, auth, training, body, exercises, tickets, webDirectory }: Dependencies) {
+export function createApp({ config, auth, training, body, exercises, tickets, google = null, webDirectory }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback'); // Caddy runs on the same machine
@@ -39,8 +42,8 @@ export function createApp({ config, auth, training, body, exercises, tickets, we
   app.use('/api', express.json({ limit: '200kb' }), requireSameOrigin(config.publicOrigin));
   app.use('/api', (_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
   app.get('/api/health', (_request, response) => { response.json({ status: 'ok' }); });
-  app.use('/api/auth', authRoutes(auth, config.production));
-  app.use('/api', requireUser(auth), accountRoutes(auth), trainingRoutes(training, exercises), bodyRoutes(body), exerciseRoutes(exercises),
+  app.use('/api/auth', authRoutes(auth, config.production, google));
+  app.use('/api', requireUser(auth), accountRoutes(auth, config.production, google), trainingRoutes(training, exercises), bodyRoutes(body), exerciseRoutes(exercises),
     ticketRoutes(tickets), reviewRoutes(tickets));
   app.use('/api', (_request, response) => { response.status(404).json({ error: 'NOT_FOUND' }); });
 

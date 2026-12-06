@@ -14,7 +14,8 @@ export function PrivacyPage() {
         </Section>
         <Section title="Ce qui est enregistré">
           <ul className="list-disc space-y-1 pl-5">
-            <li>Ton identifiant et ton mot de passe, gardé uniquement sous forme d’empreinte illisible.</li>
+            <li>Ton identifiant et, si tu en as un, ton mot de passe, gardé uniquement sous forme d’empreinte illisible.</li>
+            <li>Si tu te connectes avec Google : l’identifiant que Google donne à ton compte et ton adresse e-mail.</li>
             <li>Tes programmes et tes séances : exercices, charges, répétitions, dates.</li>
             <li>Si tu les saisis : taille, date de naissance, poids, masse grasse, tour de taille.</li>
           </ul>
@@ -24,6 +25,13 @@ export function PrivacyPage() {
           affiché avant l’envoi : l’écran d’où tu viens, la version de l’app et ton appareil (navigateur et
           système). Le propriétaire les lit ; pour les trier, il les fait analyser par Claude, l’assistant
           d’Anthropic, depuis son propre ordinateur. Ils sont gardés tant que ton compte existe et supprimés avec lui.
+        </Section>
+        <Section title="Connexion avec Google">
+          Si tu choisis « Continuer avec Google », Google te demande de choisir ton compte puis transmet à Spotter
+          seulement un identifiant de compte et ton adresse e-mail : ni tes contacts, ni tes fichiers, ni rien
+          d’autre. Spotter ne transmet rien à Google sur ton entraînement. Délier ton compte Google (Mon compte)
+          ou supprimer ton compte efface ces deux informations. Le traitement par Google relève de sa propre
+          politique de confidentialité.
         </Section>
         <Section title="Pourquoi">
           Uniquement pour faire fonctionner ton carnet d’entraînement. Pas de publicité, pas de revente, pas de
@@ -35,12 +43,14 @@ export function PrivacyPage() {
         </Section>
         <Section title="Sur ton téléphone">
           Pour fonctionner sans réseau à la salle, l’app garde sur ton téléphone ta séance en cours, les séances
-          pas encore envoyées, une copie de tes programmes et ton identifiant. La déconnexion efface la copie des
+          pas encore envoyées, une copie de tes programmes et ton identifiant (avec l’adresse de ton compte Google s’il est relié). La déconnexion efface la copie des
           programmes et l’identifiant ; les séances pas encore envoyées restent, pour partir à ta prochaine
           connexion. La suppression du compte efface tout.
         </Section>
         <Section title="Cookies et adresse IP">
-          Un seul cookie, indispensable : celui de ta session de connexion. Il n’est lisible que par ce site. Ton
+          Un seul cookie, indispensable : celui de ta session de connexion. Il n’est lisible que par ce site. Pendant
+          une connexion avec Google, un second cookie technique de 10 minutes au plus vérifie que c’est bien ce
+          navigateur qui revient de Google. Ton
           adresse IP est gardée en mémoire 15 minutes au plus pour limiter les tentatives de connexion ; elle n’est
           pas enregistrée dans un journal.
         </Section>

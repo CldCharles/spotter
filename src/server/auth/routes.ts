@@ -1,28 +1,116 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { parseCookie } from 'cookie';
-import { changePasswordSchema, deleteAccountSchema, gymSchema, loginSchema, signupSchema, type CurrentUser } from '../../shared/schemas.js';
+import {
+  changePasswordSchema, deleteAccountSchema, googleAccountStartSchema, googleStartSchema, gymSchema, loginSchema, signupSchema,
+  type CurrentUser,
+} from '../../shared/schemas.js';
 import { AuthError, SESSION_DAYS, type AuthService } from './service.js';
+import { GOOGLE_FLOW_MS, type GoogleClient, type GoogleFlow, type GoogleIntent } from './google.js';
 
 const COOKIE = 'spotter_session';
+/** The `state` of a sign-in with Google, sent back only to the callback. */
+const GOOGLE_COOKIE = 'spotter_google';
+const GOOGLE_PATH = '/api/auth/google';
 
 const sessionToken = (request: Request) => parseCookie(request.headers.cookie ?? '')[COOKIE];
 
 /** The signed-in user, set by requireUser. */
 export const currentUser = (response: Response) => response.locals.user as CurrentUser;
 
-export function authRoutes(auth: AuthService, secureCookie: boolean) {
+function setSessionCookie(response: Response, token: string, secure: boolean) {
+  response.cookie(COOKIE, token, {
+    httpOnly: true, // unreadable from JavaScript
+    secure, // HTTPS only in production
+    sameSite: 'strict', // never sent by requests coming from another site
+    path: '/api',
+    maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
+  });
+}
+
+/** Starts a flow with Google: the state goes in a cookie, the app sends the browser to `url`. */
+function startGoogle(request: Request, response: Response, google: GoogleClient, flow: GoogleFlow, secure: boolean) {
+  const { state, url } = google.start(flow, request.ip ?? 'unknown');
+  response.cookie(GOOGLE_COOKIE, state, {
+    httpOnly: true,
+    secure,
+    // Lax, not Strict: the cookie must come back with the redirection from Google's site.
+    sameSite: 'lax',
+    path: GOOGLE_PATH,
+    maxAge: GOOGLE_FLOW_MS,
+  });
+  response.json({ url });
+}
+
+/** Where the app shows the outcome of each flow. */
+const RETURN_PATH: Record<GoogleIntent, string> = { login: '/', signup: '/inscription', link: '/compte', confirm: '/compte' };
+
+export function authRoutes(auth: AuthService, secureCookie: boolean, google: GoogleClient | null = null) {
   const router = Router();
 
   const startSession = (response: Response, token: string) => {
-    response.cookie(COOKIE, token, {
-      httpOnly: true, // unreadable from JavaScript
-      secure: secureCookie, // HTTPS only in production
-      sameSite: 'strict', // never sent by requests coming from another site
-      path: '/api',
-      maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
-    });
+    setSessionCookie(response, token, secureCookie);
     response.status(204).end();
   };
+
+  /** What the sign-in screens may offer. */
+  router.get('/options', (_request, response) => {
+    response.json({ google: google !== null });
+  });
+
+  router.post('/google/start', (request, response) => {
+    if (!google) throw new AuthError('FORBIDDEN', 404);
+    const input = googleStartSchema.parse(request.body);
+    if (input.intent === 'login') {
+      startGoogle(request, response, google, { intent: 'login' }, secureCookie);
+      return;
+    }
+    auth.checkGoogleSignup(input, request.ip ?? 'unknown');
+    startGoogle(request, response, google, { intent: 'signup', signup: { code: input.code, username: input.username } }, secureCookie);
+  });
+
+  // Google sends the browser back here. Every outcome is a redirection to a screen of the app,
+  // with `?google=<result>` for it to show.
+  router.get('/google/callback', async (request, response) => {
+    const client = request.ip ?? 'unknown';
+    const cookieState = parseCookie(request.headers.cookie ?? '')[GOOGLE_COOKIE];
+    response.clearCookie(GOOGLE_COOKIE, { path: GOOGLE_PATH });
+    const back = (path: string, result: string) => response.redirect(303, `${path}?google=${encodeURIComponent(result)}`);
+
+    const state = typeof request.query.state === 'string' ? request.query.state : '';
+    // A state is used once, whatever happens. Only the browser that started the flow can finish
+    // it: same state in the URL and in the cookie.
+    const taken = google && state ? google.take(state) : null;
+    const flow = cookieState === state ? taken : null;
+    if (!google || !flow) { back('/', 'GOOGLE_EXPIRED'); return; }
+    const path = RETURN_PATH[flow.intent];
+    const code = typeof request.query.code === 'string' ? request.query.code : '';
+    if (!code) { back(path, 'GOOGLE_CANCELLED'); return; }
+
+    try {
+      auth.countAttempt(client);
+      const identity = await google.identify(flow, code);
+      switch (flow.intent) {
+        case 'login':
+          setSessionCookie(response, auth.loginWithGoogle(identity), secureCookie);
+          break;
+        case 'signup':
+          setSessionCookie(response, auth.signupWithGoogle(flow.signup!, identity), secureCookie);
+          break;
+        case 'link':
+          auth.linkGoogle(flow.userId!, identity);
+          break;
+        case 'confirm':
+          auth.confirmWithGoogle(flow.userId!, identity);
+          break;
+      }
+      auth.attemptSucceeded(client);
+      if (flow.intent === 'login' || flow.intent === 'signup') response.redirect(303, '/');
+      else back(path, flow.intent === 'link' ? 'linked' : 'confirmed');
+    } catch (error) {
+      if (!(error instanceof AuthError)) throw error;
+      back(path, error.code);
+    }
+  });
 
   router.post('/login', async (request, response) => {
     const { username, password } = loginSchema.parse(request.body);
@@ -51,9 +139,23 @@ export function authRoutes(auth: AuthService, secureCookie: boolean) {
   return router;
 }
 
-/** The signed-in user's own account: password, deletion, and invitations for the owner. */
-export function accountRoutes(auth: AuthService) {
+/** The signed-in user's own account: password, Google, deletion, and invitations for the owner. */
+export function accountRoutes(auth: AuthService, secureCookie: boolean, google: GoogleClient | null = null) {
   const router = Router();
+
+  router.post('/account/google/start', async (request, response) => {
+    if (!google) throw new AuthError('FORBIDDEN', 404);
+    const input = googleAccountStartSchema.parse(request.body);
+    const userId = currentUser(response).id;
+    // Linking gives a lasting way in: an open session alone is not enough, the password is asked.
+    if (input.intent === 'link') await auth.checkCanLink(userId, input.password);
+    startGoogle(request, response, google, { intent: input.intent, userId }, secureCookie);
+  });
+
+  router.delete('/account/google', (request, response) => {
+    auth.unlinkGoogle(currentUser(response).id, sessionToken(request)!);
+    response.json({ ...currentUser(response), google: null });
+  });
 
   router.put('/account/password', async (request, response) => {
     const { current, next } = changePasswordSchema.parse(request.body);

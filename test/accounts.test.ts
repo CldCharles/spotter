@@ -12,7 +12,7 @@ import { createTicketRepository } from '../src/server/tickets/repository';
 // Several users: invitations, places, and above all that nobody reaches anyone else's data.
 
 const ORIGIN = 'https://gym.example.com';
-const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3 };
+const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3, google: null };
 const OWNER_PASSWORD = 'mot-de-passe-du-proprio';
 const FRIEND_PASSWORD = 'mot-de-passe-de-l-ami';
 

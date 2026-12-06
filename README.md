@@ -113,6 +113,24 @@ Les séries d’échauffement, plus légères, sont ignorées.
   propriétaire ne peut pas être supprimé.
 - Notice de confidentialité (`/confidentialite`), acceptée à l’inscription.
 
+### Connexion avec Google
+
+- Facultative : active seulement si `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` sont définis
+  (`/etc/spotter/spotter.env`). Le mot de passe reste possible.
+- « Continuer avec Google » ne connecte qu’un compte **déjà relié** à Google (« Mon compte → Relier
+  mon compte Google »). Créer un compte demande toujours un code d’invitation ; on choisit alors
+  Google ou un mot de passe. Un compte créé avec Google n’a pas de mot de passe : il ne peut pas
+  délier Google, et sa suppression se confirme en repassant par Google (valable 10 minutes).
+  Relier Google demande le mot de passe actuel, et un compte déjà relié doit d’abord délier ;
+  délier déconnecte les autres appareils. Retirer la configuration Google bloque les comptes
+  sans mot de passe : la laisser en place tant qu’il en existe.
+- Parcours « code d’autorisation » fait par le serveur (`src/server/auth/google.ts`) : `state`
+  à usage unique lié au navigateur par un cookie `HttpOnly` de 10 minutes, PKCE, `nonce`. Le jeton
+  d’identité est obtenu directement auprès de Google en HTTPS ; audience, émetteur, expiration et
+  `nonce` sont vérifiés. Seuls les scopes `openid email` : le compte est relié par l’identifiant
+  Google (`sub`), l’adresse sert seulement à l’affichage. Les échecs comptent dans les limites de
+  tentatives (`test/google.test.ts`).
+
 ### Sécurité
 
 - Mots de passe hachés avec scrypt, codes d’invitation stockés sous forme d’empreinte.

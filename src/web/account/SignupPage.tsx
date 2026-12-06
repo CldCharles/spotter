@@ -6,6 +6,7 @@ import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { api, ApiError, describeError } from '../lib/api';
+import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from '../auth/google';
 
 const ERRORS: Record<string, string> = {
   INVALID_INVITATION: 'Ce code d’invitation n’existe pas ou a déjà servi.',
@@ -22,7 +23,11 @@ export function SignupPage() {
   const { signup } = useAuth();
   const [params] = useSearchParams();
   const [seats, setSeats] = useState<Seats | null>(null);
-  const [error, setError] = useState('');
+  const googleResult = useGoogleResult();
+  const google = useGoogleEnabled();
+  const [method, setMethod] = useState<'google' | 'password'>('google');
+  const withGoogle = google && method === 'google';
+  const [error, setError] = useState(googleResult ? describeGoogleResult(googleResult) : '');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { api.seats().then(setSeats).catch(() => setSeats(null)); }, []);
@@ -31,6 +36,13 @@ export function SignupPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (withGoogle) {
+      setBusy(true);
+      setError('');
+      const failure = await goToGoogle(() => api.startGoogle({ intent: 'signup', code: String(form.get('code')), username: String(form.get('username')) }));
+      if (failure) { setError(failure); setBusy(false); }
+      return;
+    }
     const password = String(form.get('password'));
     if (password !== String(form.get('confirmation'))) { setError('Les deux mots de passe ne correspondent pas.'); return; }
     setBusy(true);
@@ -54,14 +66,31 @@ export function SignupPage() {
       <form onSubmit={submit} className="space-y-3">
         <input name="code" required defaultValue={params.get('code') ?? ''} autoCapitalize="characters" autoComplete="off" placeholder="Code d’invitation (ex. K7QP-M2XD)" className={field} />
         <input name="username" required minLength={3} maxLength={32} autoCapitalize="none" autoComplete="username" placeholder="Identifiant" className={field} />
-        <input name="password" type="password" required minLength={12} autoComplete="new-password" placeholder="Mot de passe (12 caractères minimum)" className={field} />
-        <input name="confirmation" type="password" required minLength={12} autoComplete="new-password" placeholder="Confirmer le mot de passe" className={field} />
+        {google && (
+          <div role="radiogroup" aria-label="Façon de se connecter" className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 text-sm">
+            {(['google', 'password'] as const).map(choice => (
+              <button key={choice} type="button" role="radio" aria-checked={method === choice} onClick={() => setMethod(choice)}
+                className={`min-h-10 rounded-lg ${method === choice ? 'bg-raised font-medium' : 'text-muted'}`}>
+                {choice === 'google' ? 'Avec Google' : 'Avec un mot de passe'}
+              </button>
+            ))}
+          </div>
+        )}
+        {!withGoogle && (
+          <>
+            <input name="password" type="password" required minLength={12} autoComplete="new-password" placeholder="Mot de passe (12 caractères minimum)" className={field} />
+            <input name="confirmation" type="password" required minLength={12} autoComplete="new-password" placeholder="Confirmer le mot de passe" className={field} />
+          </>
+        )}
         <label className="flex items-start gap-3 py-1 text-sm">
           <input name="consent" type="checkbox" required className="mt-0.5 size-5 shrink-0 accent-accent" />
           <span>J’accepte que mes données d’entraînement soient enregistrées comme décrit dans la <Link to="/confidentialite" className="text-accent underline">notice de confidentialité</Link>.</span>
         </label>
         {error && <Message tone="error">{error}</Message>}
-        <Button type="submit" variant="primary" className="w-full" disabled={busy || full}>{busy ? 'Création…' : 'Créer mon compte'}</Button>
+        <Button type="submit" variant="primary" className="w-full" disabled={busy || full}>
+          {withGoogle ? <><GoogleLogo /> Continuer avec Google</> : busy ? 'Création…' : 'Créer mon compte'}
+        </Button>
+        {withGoogle && <p className="text-center text-xs text-muted">Google te demandera de choisir ton compte ; Spotter ne reçoit que ton adresse e-mail et l’identifiant de ce compte.</p>}
       </form>
       <Link to="/" className="mt-6 text-center text-sm text-muted underline">J’ai déjà un compte</Link>
     </main>

@@ -149,6 +149,12 @@ const MIGRATIONS = [
    );
    CREATE INDEX tickets_by_status ON tickets (status, created_at);
    CREATE INDEX tickets_by_user ON tickets (user_id, created_at);`,
+  // v6: sign-in with Google. An account is linked to one Google account by its stable id
+  // (`sub`); the address is only shown. An account created with Google has no password: its
+  // password_hash is '' (verifyPassword refuses it).
+  `ALTER TABLE users ADD COLUMN google_sub TEXT;
+   ALTER TABLE users ADD COLUMN google_email TEXT;
+   CREATE UNIQUE INDEX users_by_google_sub ON users (google_sub);`,
 ];
 
 export function openDatabase(path: string): Db {

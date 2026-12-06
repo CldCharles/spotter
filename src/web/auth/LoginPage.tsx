@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { ApiError } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { useAuth } from './AuthContext';
+import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from './google';
 
 const ERRORS: Record<string, string> = {
   INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
@@ -13,8 +14,17 @@ const ERRORS: Record<string, string> = {
 
 export function LoginPage() {
   const { login, startDemo } = useAuth();
-  const [error, setError] = useState('');
+  const googleResult = useGoogleResult();
+  const google = useGoogleEnabled();
+  const [error, setError] = useState(googleResult ? describeGoogleResult(googleResult) : '');
   const [busy, setBusy] = useState(false);
+
+  async function continueWithGoogle() {
+    setBusy(true);
+    setError('');
+    const failure = await goToGoogle(() => api.startGoogle({ intent: 'login' }));
+    if (failure) { setError(failure); setBusy(false); }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,6 +44,12 @@ export function LoginPage() {
       <Avatar pose="wave" className="mb-4 size-28" />
       <h1 className="mb-1 text-3xl font-bold">Spotter</h1>
       <p className="mb-8 text-muted">Ton carnet d’entraînement.</p>
+      {google && (
+        <>
+          <Button className="w-full" onClick={() => void continueWithGoogle()} disabled={busy}><GoogleLogo /> Continuer avec Google</Button>
+          <p className="my-4 text-center text-sm text-muted">ou avec ton identifiant</p>
+        </>
+      )}
       <form onSubmit={submit} className="space-y-3">
         <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="Identifiant" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
         <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />

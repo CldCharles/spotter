@@ -12,6 +12,7 @@ import { Card } from '../components/Card';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
 import { api, ApiError, describeError } from '../lib/api';
+import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from '../auth/google';
 
 const field = 'min-h-12 w-full rounded-xl bg-raised px-4 outline-none placeholder:text-muted';
 const explain = (failure: unknown) =>
@@ -19,8 +20,12 @@ const explain = (failure: unknown) =>
 
 export function AccountPage() {
   const { state, logout } = useAuth();
+  const googleResult = useGoogleResult();
+  const googleEnabled = useGoogleEnabled();
   if (state.status !== 'signed-in') return null;
   const { user, demo } = state;
+  // An older copy of the user kept offline has no `hasPassword`: assume a password.
+  const hasPassword = user.hasPassword !== false;
 
   return (
     <>
@@ -43,12 +48,15 @@ export function AccountPage() {
           <span className="text-sm text-muted">Et suivre ce que deviennent tes signalements.</span>
         </Link>
         <MyExercises />
-        <PasswordForm />
+        {!demo && (googleEnabled || user.google) && (
+          <GoogleAccount result={googleResult === 'confirmed' ? null : googleResult} enabled={googleEnabled} hasPassword={hasPassword} />
+        )}
+        {hasPassword && <PasswordForm />}
         <div className="grid gap-2">
           <Link to="/confidentialite" className="rounded-2xl bg-surface p-4 text-sm">Notice de confidentialité</Link>
           <Button onClick={() => void logout()}><LogOut size={18} /> Se déconnecter</Button>
         </div>
-        {!user.isOwner && !demo && <DeleteAccount />}
+        {!user.isOwner && !demo && (hasPassword ? <DeleteAccount /> : <DeleteGoogleAccount confirmed={googleResult === 'confirmed'} enabled={googleEnabled} />)}
       </div>
     </>
   );
@@ -160,6 +168,92 @@ function DeleteAccount() {
         {error && <Message tone="error">{error}</Message>}
         <Button type="submit" variant="danger" className="w-full">Supprimer mon compte</Button>
       </form>
+    </Card>
+  );
+}
+
+/** Link a Google account to sign in with it, or unlink it (only if a password remains). */
+function GoogleAccount({ result, enabled, hasPassword }: { result: string | null; enabled: boolean; hasPassword: boolean }) {
+  const { state, unlinkGoogle } = useAuth();
+  const [message, setMessage] = useState<{ tone: 'muted' | 'error'; text: string } | null>(
+    result ? { tone: result === 'linked' ? 'muted' : 'error', text: describeGoogleResult(result) } : null,
+  );
+  const [busy, setBusy] = useState(false);
+  if (state.status !== 'signed-in') return null;
+  const { google } = state.user;
+
+  async function link(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const password = String(new FormData(event.currentTarget).get('password'));
+    setBusy(true);
+    setMessage(null);
+    const failure = await goToGoogle(() => api.startGoogleAccount({ intent: 'link', password }));
+    if (failure) { setMessage({ tone: 'error', text: failure }); setBusy(false); }
+  }
+
+  async function unlink() {
+    if (!window.confirm('Délier ton compte Google ? Tu te connecteras avec ton identifiant et ton mot de passe ; tes autres appareils seront déconnectés.')) return;
+    setMessage(null);
+    try { await unlinkGoogle(); }
+    catch (failure) { setMessage({ tone: 'error', text: describeError(failure) }); }
+  }
+
+  return (
+    <Card title="Compte Google">
+      {google ? (
+        <>
+          <p className="mb-3 flex items-center gap-2 text-sm"><GoogleLogo /> Relié à {google.email ?? 'un compte Google'}.</p>
+          {!hasPassword
+            ? <p className="text-sm text-muted">Ton compte n’a pas de mot de passe : Google est ta façon de te connecter, il reste donc relié.</p>
+            : <Button className="w-full" onClick={() => void unlink()}>Délier</Button>}
+        </>
+      ) : (
+        <>
+          <form onSubmit={link} className="space-y-2">
+            <p className="text-sm text-muted">Pour te connecter avec Google au lieu de ton mot de passe. Ton mot de passe continue de marcher.</p>
+            <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe actuel" className={field} />
+            <Button type="submit" className="w-full" disabled={busy || !enabled}><GoogleLogo /> Relier mon compte Google</Button>
+          </form>
+        </>
+      )}
+      {message && <div className="mt-3"><Message tone={message.tone}>{message.text}</Message></div>}
+    </Card>
+  );
+}
+
+/** For an account created with Google (no password): confirm with Google, then delete. */
+function DeleteGoogleAccount({ confirmed, enabled }: { confirmed: boolean; enabled: boolean }) {
+  const { forget } = useAuth();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function confirm() {
+    setBusy(true);
+    setError('');
+    const failure = await goToGoogle(() => api.startGoogleAccount({ intent: 'confirm' }));
+    if (failure) { setError(failure); setBusy(false); }
+  }
+
+  async function remove() {
+    if (!window.confirm('Supprimer définitivement ton compte, tes programmes, tes séances et tes mesures ?')) return;
+    try {
+      await api.deleteAccount();
+      forget();
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.code === 'INVALID_CREDENTIALS'
+        ? 'La confirmation avec Google a expiré (10 minutes). Recommence.'
+        : describeError(failure));
+    }
+  }
+
+  return (
+    <Card title="Supprimer mon compte">
+      <p className="mb-3 text-sm text-muted">Efface immédiatement ton compte et toutes tes données. Impossible à annuler.</p>
+      {confirmed
+        ? <Button variant="danger" className="w-full" onClick={() => void remove()}>Supprimer définitivement</Button>
+        : <Button className="w-full" onClick={() => void confirm()} disabled={busy || !enabled}><GoogleLogo /> Confirmer avec Google</Button>}
+      {!confirmed && <p className="mt-2 text-xs text-muted">Ton compte n’a pas de mot de passe : Google confirme que c’est bien toi.</p>}
+      {error && <div className="mt-3"><Message tone="error">{error}</Message></div>}
     </Card>
   );
 }

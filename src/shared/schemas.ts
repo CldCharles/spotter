@@ -71,10 +71,13 @@ export const loginSchema = z.object({
 
 const newPassword = z.string().min(12, 'Au moins 12 caractères.').max(256);
 
+const invitationCode = z.string().trim().min(1).max(32);
+// ASCII only: uniqueness ignores case (SQLite NOCASE), which only folds ASCII letters.
+const newUsername = z.string().trim().regex(/^[A-Za-z0-9._-]{3,32}$/, '3 à 32 lettres sans accent, chiffres, points, tirets.');
+
 export const signupSchema = z.object({
-  code: z.string().trim().min(1).max(32),
-  // ASCII only: uniqueness ignores case (SQLite NOCASE), which only folds ASCII letters.
-  username: z.string().trim().regex(/^[A-Za-z0-9._-]{3,32}$/, '3 à 32 lettres sans accent, chiffres, points, tirets.'),
+  code: invitationCode,
+  username: newUsername,
   password: newPassword,
   /** Acceptance of the privacy notice, required to create an account. */
   consent: z.literal(true),
@@ -85,8 +88,21 @@ export const changePasswordSchema = z.object({
   next: newPassword,
 }).strict();
 
+/** Before going to Google: sign in, or create an account (invitation, username, consent). */
+export const googleStartSchema = z.discriminatedUnion('intent', [
+  z.object({ intent: z.literal('login') }).strict(),
+  z.object({ intent: z.literal('signup'), code: invitationCode, username: newUsername, consent: z.literal(true) }).strict(),
+]);
+
+/** For the signed-in user: link a Google account (password required), or confirm with it before deleting the account. */
+export const googleAccountStartSchema = z.discriminatedUnion('intent', [
+  z.object({ intent: z.literal('link'), password: z.string().min(1).max(256) }).strict(),
+  z.object({ intent: z.literal('confirm') }).strict(),
+]);
+
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1).max(256),
+  /** Absent for an account without password, confirmed with Google just before. */
+  password: z.string().min(1).max(256).optional(),
 }).strict();
 
 export type PlannedExercise = z.infer<typeof plannedExerciseSchema>;
@@ -128,6 +144,10 @@ export interface CurrentUser {
   isOwner: boolean;
   /** The user's gym: its machines are offered on top of the generic exercises. */
   gym: GymId | null;
+  /** The linked Google account (its address when Google gave a verified one). */
+  google: { email: string | null } | null;
+  /** False for an account created with Google. */
+  hasPassword: boolean;
 }
 
 export interface Seats {

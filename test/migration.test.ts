@@ -30,7 +30,7 @@ it('moves a single-user database to several users, all existing data owned by th
 
   const db = openDatabase(path);
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
     expect(db.prepare('SELECT id, username, is_owner, gym FROM users').all()).toEqual([{ id: 1, username: 'charles', is_owner: 1, gym: 'gymbox-sinchon-1' }]);
     for (const table of ['sessions', 'programs', 'workouts', 'body_profile', 'body_measurements']) {
       expect(db.prepare(`SELECT user_id FROM ${table}`).all(), table).toEqual([{ user_id: 1 }]);
@@ -80,17 +80,40 @@ it('adds the tickets table to a version 4 database, keeping its data', () => {
   const path = join(dir, 'v4.sqlite');
   const v4 = openDatabase(path);
   v4.pragma('user_version = 4');
-  v4.exec('DROP TABLE tickets');
+  v4.exec(`DROP TABLE tickets; DROP INDEX users_by_google_sub;
+           ALTER TABLE users DROP COLUMN google_sub; ALTER TABLE users DROP COLUMN google_email;`);
   v4.prepare("INSERT INTO users (username, password_hash, is_owner, created_at) VALUES ('charles', 'h', 1, 'now')").run();
   v4.prepare("INSERT INTO programs VALUES ('p1', 1, 'Pull', '[]', '2026-11-01')").run();
   v4.close();
 
   const db = openDatabase(path);
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(5);
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
     expect(db.prepare('SELECT count(*) AS n FROM programs').get()).toEqual({ n: 1 });
     db.prepare("INSERT INTO tickets (id, user_id, kind, text, context, created_at, status) VALUES ('t1', 1, 'bug', 'Un bug précis', '{}', 'now', 'new')").run();
     db.prepare('DELETE FROM users WHERE id = 1').run();
     expect(db.prepare('SELECT count(*) AS n FROM tickets').get()).toEqual({ n: 0 });
+  } finally { db.close(); }
+});
+
+it('adds the Google link to a version 5 database: existing accounts keep their password, unlinked', () => {
+  dir = mkdtempSync(join(tmpdir(), 'spotter-'));
+  const path = join(dir, 'v5.sqlite');
+  const v5 = openDatabase(path);
+  v5.pragma('user_version = 5');
+  v5.exec(`DROP INDEX users_by_google_sub;
+           ALTER TABLE users DROP COLUMN google_sub; ALTER TABLE users DROP COLUMN google_email;`);
+  v5.prepare("INSERT INTO users (username, password_hash, is_owner, created_at) VALUES ('charles', 'scrypt-v1:a:b', 1, 'now')").run();
+  v5.close();
+
+  const db = openDatabase(path);
+  try {
+    expect(db.pragma('user_version', { simple: true })).toBe(6);
+    expect(db.prepare('SELECT password_hash, google_sub, google_email FROM users').get())
+      .toEqual({ password_hash: 'scrypt-v1:a:b', google_sub: null, google_email: null });
+    const link = db.prepare('UPDATE users SET google_sub = ? WHERE id = ?');
+    link.run('42', 1);
+    db.prepare("INSERT INTO users (username, password_hash, created_at) VALUES ('lea', '', 'now')").run();
+    expect(() => link.run('42', 2)).toThrow(/UNIQUE/);
   } finally { db.close(); }
 });

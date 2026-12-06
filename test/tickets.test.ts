@@ -19,7 +19,7 @@ import { byPriority, DAILY_TICKET_LIMIT, isIrrelevant, priority, type ReviewTick
 // and a triage run can only attach valid triages to new tickets.
 
 const ORIGIN = 'https://gym.example.com';
-const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3 };
+const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3, google: null };
 const context = { screen: '/seance', version: 'abc1234', device: 'Mozilla/5.0 (iPhone)' };
 const bug = { kind: 'bug', text: 'Le minuteur ne sonne pas quand l’écran est verrouillé.', context };
 const ids = Array.from({ length: 12 }, (_, index) => `0b0d4c1e-1f2a-4b3c-8d4e-${String(index).padStart(12, '0')}`);

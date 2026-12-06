@@ -39,19 +39,23 @@ function without<T extends { id: string }>(list: T[], id: string): T[] {
 }
 
 export const demoApi: Api = {
-  me: async () => ({ id: 0, username: 'Invité', isOwner: false, gym: read().gym }),
+  me: async () => ({ id: 0, username: 'Invité', isOwner: false, gym: read().gym, google: null, hasPassword: true }),
   login: async () => undefined,
   logout: async () => undefined, // leaving the demo clears the whole tab storage
   // Accounts are real things: none of this exists in the demo.
   signup: async () => { throw new ApiError(403, 'DEMO_MODE'); },
   seats: async () => ({ used: 0, max: 0 }),
+  authOptions: async () => ({ google: false }),
+  startGoogle: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  startGoogleAccount: async () => { throw new ApiError(403, 'DEMO_MODE'); },
+  unlinkGoogle: async () => { throw new ApiError(403, 'DEMO_MODE'); },
   changePassword: async () => { throw new ApiError(403, 'DEMO_MODE'); },
   deleteAccount: async () => { throw new ApiError(403, 'DEMO_MODE'); },
   createInvitation: async () => { throw new ApiError(403, 'DEMO_MODE'); },
   setGym: async input => {
     const { gym } = validate(gymSchema, { gym: input });
     update(data => { data.gym = gym; });
-    return { id: 0, username: 'Invité', isOwner: false, gym };
+    return { id: 0, username: 'Invité', isOwner: false, gym, google: null, hasPassword: true };
   },
 
   customExercises: async () => [...read().exercises].sort(byName),

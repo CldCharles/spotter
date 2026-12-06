@@ -10,6 +10,8 @@ export interface Config {
   publicOrigin: string;
   /** Maximum number of accounts, owner included. */
   maxUsers: number;
+  /** Sign-in with Google, off unless both values are set. */
+  google: { clientId: string; clientSecret: string } | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -23,5 +25,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databasePath: env.DATABASE_PATH ?? fileURLToPath(new URL('../../data/spotter.sqlite', import.meta.url)),
     publicOrigin,
     maxUsers: Number(env.MAX_USERS ?? 20),
+    google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+      : null,
   };
 }

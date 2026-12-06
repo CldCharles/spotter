@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createAuthService } from './auth/service.js';
+import { createGoogleClient } from './auth/google.js';
 import { loadConfig } from './config.js';
 import { openDatabase } from './database.js';
 import { createTrainingRepository } from './training/repository.js';
@@ -21,6 +22,9 @@ const app = createApp({
   body: createBodyRepository(db),
   exercises: createExerciseRepository(db),
   tickets: createTicketRepository(db),
+  google: config.google
+    ? createGoogleClient({ ...config.google, redirectUri: `${config.publicOrigin}/api/auth/google/callback` })
+    : null,
   webDirectory: config.production && existsSync(webDirectory) ? webDirectory : undefined,
 });
 

@@ -54,9 +54,17 @@ const httpApi = {
   signup: (code: string, username: string, password: string) =>
     request<void>('POST', '/auth/signup', { code, username, password, consent: true }),
   seats: () => request<Seats>('GET', '/auth/seats'),
+  authOptions: () => request<{ google: boolean }>('GET', '/auth/options'),
+  /** Where to send the browser to sign in, or to create an account, with Google. */
+  startGoogle: (input: { intent: 'login' } | { intent: 'signup'; code: string; username: string }) =>
+    request<{ url: string }>('POST', '/auth/google/start', input.intent === 'signup' ? { ...input, consent: true } : input),
 
   changePassword: (current: string, next: string) => request<void>('PUT', '/account/password', { current, next }),
-  deleteAccount: (password: string) => request<void>('DELETE', '/account', { password }),
+  /** Without password for an account created with Google, just confirmed with it. */
+  deleteAccount: (password?: string) => request<void>('DELETE', '/account', password === undefined ? {} : { password }),
+  startGoogleAccount: (input: { intent: 'link'; password: string } | { intent: 'confirm' }) =>
+    request<{ url: string }>('POST', '/account/google/start', input),
+  unlinkGoogle: () => request<CurrentUser>('DELETE', '/account/google'),
   createInvitation: () => request<{ code: string; seats: Seats }>('POST', '/account/invitations'),
   setGym: (gym: GymId | null) => request<CurrentUser>('PUT', '/account/gym', { gym }),
 
