@@ -1,7 +1,7 @@
 import type { Db } from '../database.js';
 import {
   DAILY_TICKET_LIMIT, EXPORT_LIMIT, isIrrelevant, priority, triageSchema,
-  type Decision, type MyTicket, type ReviewTicket, type TicketExport, type TicketInput, type TicketKind, type TicketStatus, type Triage,
+  type Decision, type MyTicket, type ReviewTicket, type SpecExport, type TicketExport, type TicketInput, type TicketKind, type TicketStatus, type Triage,
 } from '../../shared/tickets.js';
 
 // Bug reports and ideas. A user only ever reaches their own tickets; the review queue and the
@@ -19,6 +19,9 @@ interface Row {
   triage: string | null;
   decision_note: string | null;
   decided_at: string | null;
+  spec: string | null;
+  build_branch: string | null;
+  build_pr: string | null;
 }
 
 export type CreateResult = 'created' | 'exists' | 'limit' | 'conflict';
@@ -29,8 +32,9 @@ const ALLOWED_FROM: Record<Decision['action'], readonly TicketStatus[]> = {
   accept: ['new', 'triaged'],
   reject: ['new', 'triaged'],
   duplicate: ['new', 'triaged'],
-  done: ['accepted'],
-  retriage: ['triaged', 'accepted', 'rejected', 'done'],
+  done: ['accepted', 'building'],
+  retriage: ['triaged', 'accepted', 'building', 'rejected', 'done'],
+  build: ['accepted'],
 };
 
 /** Refused triage batch: nothing was written. */
@@ -50,6 +54,8 @@ function toReview(row: Row & { username: string }): ReviewTicket {
     decidedAt: row.decided_at,
     priority: triage ? priority(triage) : null,
     irrelevant: triage ? isIrrelevant(triage) : false,
+    spec: row.spec,
+    build: row.build_branch && row.build_pr ? { branch: row.build_branch, pr: row.build_pr } : null,
   };
 }
 
@@ -98,8 +104,12 @@ export function createTicketRepository(db: Db, now = () => new Date()) {
           if (decision.of === id || !find(decision.of)) return 'not_found';
           set('rejected', 'Déjà signalé : la demande d’origine est suivie.');
           break;
+        case 'build':
+          db.prepare("UPDATE tickets SET status = 'building', spec = ?, decided_at = ? WHERE id = ?").run(decision.spec, decidedAt, id);
+          break;
         case 'retriage':
-          db.prepare("UPDATE tickets SET status = 'new', triage = NULL, decision_note = NULL, decided_at = NULL WHERE id = ?").run(id);
+          db.prepare(`UPDATE tickets SET status = 'new', triage = NULL, decision_note = NULL, decided_at = NULL,
+            spec = NULL, build_branch = NULL, build_pr = NULL WHERE id = ?`).run(id);
           break;
       }
       return 'decided';
@@ -108,11 +118,23 @@ export function createTicketRepository(db: Db, now = () => new Date()) {
     /** Read only: new tickets for a triage run, and the open ones to spot duplicates. */
     exportNew(): TicketExport {
       const rows = db.prepare("SELECT * FROM tickets WHERE status = 'new' ORDER BY created_at LIMIT ?").all(EXPORT_LIMIT) as Row[];
-      const open = db.prepare("SELECT id, triage FROM tickets WHERE status IN ('triaged', 'accepted') AND triage IS NOT NULL ORDER BY created_at").all() as Pick<Row, 'id' | 'triage'>[];
+      const open = db.prepare("SELECT id, triage FROM tickets WHERE status IN ('triaged', 'accepted', 'building') AND triage IS NOT NULL ORDER BY created_at").all() as Pick<Row, 'id' | 'triage'>[];
       return {
         tickets: rows.map(row => ({ id: row.id, kind: row.kind, text: row.text, context: JSON.parse(row.context), createdAt: row.created_at })),
         open: open.map(row => ({ id: row.id, summary: (JSON.parse(row.triage!) as Triage).summary })),
       };
+    },
+
+    /** Read only, for the build task: validated specifications not built yet, oldest first. */
+    exportSpecs(): SpecExport {
+      const rows = db.prepare("SELECT id, spec FROM tickets WHERE status = 'building' AND build_branch IS NULL ORDER BY decided_at").all() as Pick<Row, 'id' | 'spec'>[];
+      return { specs: rows.map(row => ({ id: row.id, spec: row.spec ?? '' })) };
+    },
+
+    /** The build task reports its branch and pull request, once per ticket being built. */
+    markBuilt(id: string, branch: string, pr: string) {
+      const result = db.prepare("UPDATE tickets SET build_branch = ?, build_pr = ? WHERE id = ? AND status = 'building' AND build_branch IS NULL").run(branch, pr, id);
+      if (result.changes === 0) throw new TriageError(`Ticket inconnu, pas en construction ou déjà construit : ${id}`);
     },
 
     /**

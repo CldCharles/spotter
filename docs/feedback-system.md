@@ -7,8 +7,8 @@ ligne. L'IA classe, résume et propose : **elle ne décide et ne déploie jamais
 ## Phases
 
 1. **Signalement, tri par l'IA, file de revue** (ce document, à construire maintenant).
-2. Préproduction (`preview.gym.joglapv.com`, base de test), ticket validé → issue GitHub avec la
-   spécification → pull request construite par Claude Code.
+2. Préproduction (`preview.gym.joglapv.com`, données fictives), ticket validé → spécification
+   validée par le propriétaire → pull request construite par Claude Code (voir « Phase 2 »).
 3. Déploiement après fusion, notification de l'utilisateur.
 
 ## Phase 1
@@ -145,3 +145,66 @@ changer le reste.
   une fiche invalide, un ticket inconnu ou déjà trié, et un champ en trop ; `tickets:export` ne
   modifie rien ; le script de garde refuse toute commande autre que `export` et `apply`.
 - Migration v4 → v5 sur une base existante.
+
+## Phase 2
+
+Pas d'issue GitHub : le dépôt est public et une issue reprendrait le texte d'un utilisateur. La
+spécification reste dans Spotter ; seule la pull request (du code, déjà public) part sur GitHub.
+
+### Parcours
+
+1. Dans /revue, sur un ticket accepté : le propriétaire complète la spécification (comportement
+   attendu, critères d'acceptation) et clique **Construire**. Le ticket passe « En construction »
+   (statut `building`, l'auteur voit « En construction »). Migration v7 : `tickets.spec`,
+   `build_branch`, `build_pr`.
+2. La tâche planifiée de construction, sur le Mac du propriétaire, lit les spécifications par la
+   commande `specs` : seulement le texte validé par le propriétaire, jamais celui de l'utilisateur.
+3. Elle code sur une branche `build/<nom>` (tests compris), ouvre une pull request, met la branche
+   en préproduction (`preview build/<nom>`) puis déclare le ticket construit (`built`, JSON
+   `{ id, branch, pr }`). /revue affiche alors les liens vers la préproduction et la pull request.
+4. Le propriétaire teste sur la préproduction, fusionne lui-même sur GitHub, Claude met en ligne,
+   le propriétaire marque le ticket livré. « Abandonner et remettre à trier » efface la
+   spécification et la construction.
+
+### Accès verrouillé de la construction
+
+Clé SSH dédiée, utilisateur `spotter-build`, commande forcée `deploy/build-gate.sh` (copie root
+dans `/usr/local/lib/spotter/`). Trois commandes, mot pour mot : `specs`, `built`,
+`preview build/<nom>`. Règles sudoers, sans joker sur la base :
+
+```
+spotter-build ALL=(spotter) NOPASSWD: /usr/bin/node /opt/spotter/app/dist/server/tickets/cli.js specs /var/lib/spotter/spotter.sqlite
+spotter-build ALL=(spotter) NOPASSWD: /usr/bin/node /opt/spotter/app/dist/server/tickets/cli.js built /var/lib/spotter/spotter.sqlite
+spotter-build ALL=(root) NOPASSWD: /usr/local/lib/spotter/preview-deploy.sh
+```
+
+La dernière accepte un argument : la garde et le script n'acceptent que `main` ou `build/<nom>`
+(minuscules, chiffres, tirets).
+
+### Préproduction
+
+`deploy/preview/` : utilisateur `spotter-preview`, code dans `/opt/spotter-preview/app`, service
+`spotter-preview` (port 3012 seulement, 160 Mo, 25 % de processeur, aucune connexion sortante,
+production inaccessible), site Caddy `preview.gym.joglapv.com` (non indexé), pas de connexion Google.
+
+Le code d'une branche n'est pas relu : la seule vraie frontière est le bac à sable systemd
+(désactiver les scripts d'installation des paquets protège seulement d'un paquet piégé). Chaque
+mise en ligne (`deploy/preview/deploy.sh`, lancé en root) :
+
+- refuse tout autre nom que `main` ou `build/<nom>`, et refuse si le disque manque de place ;
+- clone la branche dans un dossier neuf, installe et compile en `spotter-preview`, dans un bac à
+  sable (écriture limitée à `/opt/spotter-preview`, HOME jetable, production, Caddy et portfolio
+  inaccessibles, aucun port ouvert, 450 Mo, 15 minutes) : une branche ne laisse rien à la suivante ;
+- recrée la base avec des données fictives (`src/server/preview/seed.ts`) et bascule les dossiers,
+  toujours en `spotter-preview` : root ne touche jamais un fichier de ces dossiers.
+
+Compte de préproduction : `sudo bash /opt/spotter/app/deploy/preview/owner.sh`. Le mot de passe
+(saisie masquée) est haché par le code de la production ; seule l'empreinte est gardée, dans
+`/etc/spotter-preview/owner.json`, lisible par le code des branches : un mot de passe propre à la
+préproduction, jamais celui de la production.
+
+Cookies : en production, `__Host-spotter_session` et `__Host-spotter_google` (chemin `/`) ; la
+préproduction, sur le même domaine, ne peut ni les poser ni les masquer.
+
+Installation : `sudo bash /opt/spotter/app/deploy/preview/setup.sh preview.gym.joglapv.com`. La production doit déjà
+être à jour (update.sh) : `owner.sh` utilise son code compilé.

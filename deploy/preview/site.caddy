@@ -1,0 +1,7 @@
+# Préproduction de Spotter, importée par le Caddyfile du portfolio. Pas de journal d'accès HTTP.
+__DOMAIN__ {
+	encode zstd gzip
+	# Jamais dans les moteurs de recherche.
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:3012
+}

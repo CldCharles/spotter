@@ -23,6 +23,7 @@ const config: Config = { production: false, host: '127.0.0.1', port: 0, database
 const context = { screen: '/seance', version: 'abc1234', device: 'Mozilla/5.0 (iPhone)' };
 const bug = { kind: 'bug', text: 'Le minuteur ne sonne pas quand l’écran est verrouillé.', context };
 const ids = Array.from({ length: 12 }, (_, index) => `0b0d4c1e-1f2a-4b3c-8d4e-${String(index).padStart(12, '0')}`);
+const SPEC = '# Minuteur muet\n\n## Comportement attendu\n- Le minuteur sonne quand l’écran est verrouillé.';
 const triage: Triage = {
   category: 'bug', summary: 'Le minuteur reste muet écran verrouillé.', duplicateOf: null, relevance: 4,
   feasibility: 'medium', effort: 'M', impact: 4, rationale: 'Touche tous les utilisateurs en séance.', rejectReason: null,
@@ -106,6 +107,26 @@ describe('tickets', () => {
     await decide(ids[1]!, { action: 'delete' }).expect(400);
   });
 
+  it('hands an accepted ticket to the build task, then marks it delivered or sends it back', async () => {
+    await ctx.send(ctx.friend, ids[0]!).expect(201);
+    ctx.tickets.applyTriage([{ id: ids[0]!, triage }]);
+    const decide = (body: object) => ctx.owner.post(`/api/review/tickets/${ids[0]}/decision`).set('Origin', ORIGIN).send(body);
+    const status = () => ctx.tickets.review().find(ticket => ticket.id === ids[0])!;
+
+    await decide({ action: 'build', spec: SPEC }).expect(409); // accepted first
+    await decide({ action: 'accept' }).expect(204);
+    await decide({ action: 'build', spec: 'trop court' }).expect(400);
+    await decide({ action: 'build', spec: SPEC }).expect(204);
+    expect(status()).toMatchObject({ status: 'building', spec: SPEC, build: null });
+    expect((await ctx.friend.get('/api/tickets').expect(200)).body[0]).not.toHaveProperty('spec');
+    await decide({ action: 'build', spec: SPEC }).expect(409); // already handed over
+
+    ctx.tickets.markBuilt(ids[0]!, 'build/minuteur', 'https://github.com/CldCharles/spotter/pull/12');
+    expect(status().build).toEqual({ branch: 'build/minuteur', pr: 'https://github.com/CldCharles/spotter/pull/12' });
+    await decide({ action: 'retriage' }).expect(204);
+    expect(status()).toMatchObject({ status: 'new', spec: null, build: null });
+  });
+
   it('deletes a user’s tickets with their account', async () => {
     await ctx.send(ctx.friend, ids[0]!).expect(201);
     await ctx.friend.delete('/api/account').set('Origin', ORIGIN).send({ password: 'mot-de-passe-de-l-ami' }).expect(204);
@@ -133,6 +154,30 @@ describe('triage commands', () => {
       open: [{ id: ids[1], summary: triage.summary }],
     });
     expect(snapshot()).toBe(before);
+  });
+
+  it('gives the build task only validated specifications, and records each build once', () => {
+    ctx.tickets.applyTriage([{ id: ids[0]!, triage }, { id: ids[1]!, triage }]);
+    ctx.tickets.decide(ids[0]!, { action: 'accept' });
+    ctx.tickets.decide(ids[1]!, { action: 'accept' });
+    ctx.tickets.decide(ids[0]!, { action: 'build', spec: SPEC });
+    const before = snapshot();
+    const specs = runTicketCommand(ctx.tickets, 'specs');
+    expect(JSON.parse(specs.output)).toEqual({ specs: [{ id: ids[0], spec: SPEC }] });
+    expect(specs.output).not.toContain(bug.text);
+    expect(snapshot()).toBe(before);
+
+    const built = (body: object) => runTicketCommand(ctx.tickets, 'built', JSON.stringify(body));
+    const good = { id: ids[0], branch: 'build/minuteur-muet', pr: 'https://github.com/CldCharles/spotter/pull/7' };
+    for (const bad of [
+      { ...good, branch: 'main' }, { ...good, branch: 'build/../main' }, { ...good, pr: 'https://evil.example.com/pull/7' },
+      { ...good, extra: 1 }, { ...good, id: ids[1] }, { ...good, id: ids[7] },
+    ]) expect(built(bad).code, JSON.stringify(bad)).toBe(1);
+    expect(snapshot()).toBe(before);
+
+    expect(built(good)).toEqual({ code: 0, output: JSON.stringify({ built: ids[0] }) });
+    expect(built(good).code).toBe(1); // once
+    expect(JSON.parse(runTicketCommand(ctx.tickets, 'specs').output)).toEqual({ specs: [] });
   });
 
   it('applies valid triages to new tickets', () => {
@@ -204,6 +249,47 @@ describe('priority', () => {
     expect(isIrrelevant({ ...triage, category: 'off_topic' })).toBe(true);
     expect(isIrrelevant({ ...triage, duplicateOf: ids[0]! })).toBe(true);
     expect(isIrrelevant({ ...triage, relevance: 1 })).toBe(true);
+  });
+});
+
+describe('build SSH gate', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spotter-build-gate-'));
+  const fakeSudo = join(dir, 'sudo');
+  writeFileSync(fakeSudo, '#!/bin/sh\necho "sudo $*"\n');
+  chmodSync(fakeSudo, 0o755);
+  writeFileSync(join(dir, 'gate.sh'), readFileSync('deploy/build-gate.sh', 'utf8').replaceAll('/usr/bin/sudo', fakeSudo));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const gate = (command: string | undefined) => spawnSync('bash', [join(dir, 'gate.sh')], {
+    env: { PATH: '/usr/bin:/bin', ...(command === undefined ? {} : { SSH_ORIGINAL_COMMAND: command }) },
+    encoding: 'utf8',
+  });
+
+  it('runs specs and built as spotter, and a build branch on the preproduction', () => {
+    expect(gate('specs').stdout.trim()).toBe('sudo -n -u spotter /usr/bin/node /opt/spotter/app/dist/server/tickets/cli.js specs /var/lib/spotter/spotter.sqlite');
+    expect(gate('built').stdout.trim()).toBe('sudo -n -u spotter /usr/bin/node /opt/spotter/app/dist/server/tickets/cli.js built /var/lib/spotter/spotter.sqlite');
+    expect(gate('preview build/minuteur-muet').stdout.trim()).toBe('sudo -n /usr/local/lib/spotter/preview-deploy.sh build/minuteur-muet');
+  });
+
+  it('refuses anything else, the triage commands and main included', () => {
+    for (const command of [undefined, '', 'export', 'apply', 'bash', 'specs; id', 'preview main', 'preview build/', 'preview build/A',
+      'preview build/x y', 'preview build/x;id', 'preview build/$(id)', 'preview  build/x', 'preview build/x\nid', 'preview build/../x']) {
+      const result = gate(command);
+      expect(result.status, JSON.stringify(command)).toBe(2);
+      expect(result.stdout).toBe('');
+    }
+  });
+
+  it('is valid bash, like the preproduction scripts', () => {
+    for (const file of ['deploy/build-gate.sh', 'deploy/preview/deploy.sh', 'deploy/preview/setup.sh', 'deploy/preview/owner.sh', 'deploy/install.sh']) execFileSync('bash', ['-n', file]);
+  });
+});
+
+describe('preproduction deployment', () => {
+  it('refuses any branch other than main or build/<name> before doing anything', () => {
+    for (const ref of ['', 'master', 'build/', 'build/Ab', 'build/x;id', '--upload-pack=id', 'build/x y']) {
+      const result = spawnSync('bash', ['deploy/preview/deploy.sh', ref], { encoding: 'utf8' });
+      expect(result.status, ref).toBe(2);
+    }
   });
 });
 

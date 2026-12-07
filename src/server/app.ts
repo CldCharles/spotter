@@ -43,7 +43,7 @@ export function createApp({ config, auth, training, body, exercises, tickets, go
   app.use('/api', (_request, response, next) => { response.set('Cache-Control', 'no-store'); next(); });
   app.get('/api/health', (_request, response) => { response.json({ status: 'ok' }); });
   app.use('/api/auth', authRoutes(auth, config.production, google));
-  app.use('/api', requireUser(auth), accountRoutes(auth, config.production, google), trainingRoutes(training, exercises), bodyRoutes(body), exerciseRoutes(exercises),
+  app.use('/api', requireUser(auth, config.production), accountRoutes(auth, config.production, google), trainingRoutes(training, exercises), bodyRoutes(body), exerciseRoutes(exercises),
     ticketRoutes(tickets), reviewRoutes(tickets));
   app.use('/api', (_request, response) => { response.status(404).json({ error: 'NOT_FOUND' }); });
 

@@ -10,7 +10,7 @@
 # commandes). Tout le reste est refusé : même détournée, la session de tri ne peut rien faire
 # d'autre sur le serveur.
 set -euo pipefail
-export PATH=/usr/bin:/bin
+export PATH=/usr/bin:/bin LC_ALL=C
 
 readonly CLI=/opt/spotter/app/dist/server/tickets/cli.js
 readonly DATABASE=/var/lib/spotter/spotter.sqlite

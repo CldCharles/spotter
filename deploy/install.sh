@@ -15,6 +15,16 @@ systemctl start spotter-backup.timer
 # de l'app (modifiable par spotter) et lisible par spotter-tickets.
 install -d -o root -g root -m 755 /usr/local/lib/spotter
 install -o root -g root -m 755 "$app/deploy/tickets-gate.sh" /usr/local/lib/spotter/tickets-gate.sh
+# Phase 2 : garde de la clé de construction, et mise en ligne d'une branche en préproduction
+# (une fois la préproduction installée par deploy/preview/setup.sh).
+install -o root -g root -m 755 "$app/deploy/build-gate.sh" /usr/local/lib/spotter/build-gate.sh
+if [[ -d /opt/spotter-preview ]]; then
+  install -o root -g root -m 755 "$app/deploy/preview/deploy.sh" /usr/local/lib/spotter/preview-deploy.sh
+  install -m 644 "$app/deploy/preview/spotter-preview.service" /etc/systemd/system/
+  systemctl daemon-reload
+  # Nouvelles protections du service appliquées tout de suite, pas à la prochaine mise en ligne.
+  systemctl try-restart spotter-preview
+fi
 
 # Site Caddy : redémarrer Caddy coupe aussi le portfolio une seconde, donc seulement si le
 # bloc de site a changé. Le nouveau fichier est validé avant de remplacer l'ancien.

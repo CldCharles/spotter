@@ -1,0 +1,47 @@
+[Unit]
+Description=Spotter préproduction (données fictives)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=spotter-preview
+Group=spotter-preview
+WorkingDirectory=/opt/spotter-preview/app
+EnvironmentFile=/etc/spotter-preview/preview.env
+ExecStart=/usr/bin/node dist/server/main.js
+Restart=on-failure
+RestartSec=3
+
+# Le serveur partage mémoire, processeur et disque avec la production et le portfolio :
+# la préproduction reste petite et c'est elle qui cède la première.
+MemoryMax=160M
+MemorySwapMax=0
+CPUQuota=25%
+TasksMax=64
+OOMScoreAdjust=800
+
+# Le code d'une branche pas encore relue tourne ici : aucun accès à la production, et un seul
+# port (3012) en local, pour ne jamais pouvoir prendre celui de la production.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/spotter-preview
+InaccessiblePaths=-/opt/spotter -/var/lib/spotter -/var/backups/spotter -/etc/spotter -/etc/caddy -/var/lib/caddy -/opt/portfolio
+SocketBindAllow=tcp:3012
+SocketBindDeny=any
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

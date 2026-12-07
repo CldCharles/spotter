@@ -2,20 +2,23 @@ import { z } from 'zod';
 
 // Bug reports and ideas sent from the app (docs/feedback-system.md).
 //
-// A ticket goes: new → triaged (an AI triage is attached) → accepted / rejected → done.
-// The AI only classifies and scores; the priority is computed here, and every decision
-// is the owner's.
+// A ticket goes: new → triaged (an AI triage is attached) → accepted / rejected, then
+// accepted → building (the owner hands a checked specification to the build task) → done.
+// The AI only classifies, scores and builds on a branch; the priority is computed here, and
+// every decision (accepting, building, merging, delivering) is the owner's.
 
 export const TICKET_KINDS = ['bug', 'idea'] as const;
 export type TicketKind = (typeof TICKET_KINDS)[number];
 
-export const TICKET_STATUSES = ['new', 'triaged', 'accepted', 'rejected', 'done'] as const;
+export const TICKET_STATUSES = ['new', 'triaged', 'accepted', 'building', 'rejected', 'done'] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
 /** Tickets a user can send per 24 hours. */
 export const DAILY_TICKET_LIMIT = 10;
 /** Tickets handed to one triage run. */
 export const EXPORT_LIMIT = 30;
+/** Longest specification handed to the build task. */
+export const SPEC_MAX_LENGTH = 6000;
 
 /** Attached automatically and shown to the user before sending. */
 export const ticketContextSchema = z.object({
@@ -55,7 +58,24 @@ export const decisionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('duplicate'), of: ticketIdSchema }).strict(),
   z.object({ action: z.literal('retriage') }).strict(),
   z.object({ action: z.literal('done') }).strict(),
+  /** Hands the accepted ticket to the build task, with the specification the owner checked. */
+  z.object({ action: z.literal('build'), spec: z.string().trim().min(20).max(SPEC_MAX_LENGTH) }).strict(),
 ]);
+
+/** Branch the build task works on, one per ticket. */
+export const BUILD_BRANCH = /^build\/[a-z0-9][a-z0-9-]{0,59}$/;
+
+/** Input of the `built` command: the build task reports the branch and pull request of a ticket. */
+export const builtSchema = z.object({
+  id: ticketIdSchema,
+  branch: z.string().regex(BUILD_BRANCH),
+  pr: z.string().regex(/^https:\/\/github\.com\/CldCharles\/spotter\/pull\/\d{1,6}$/),
+}).strict();
+
+/** What the build task receives: only the specifications the owner validated, never a user's text. */
+export interface SpecExport {
+  specs: { id: string; spec: string }[];
+}
 
 export type TicketContext = z.infer<typeof ticketContextSchema>;
 export type TicketInput = z.infer<typeof ticketInputSchema>;
@@ -82,6 +102,10 @@ export interface ReviewTicket extends MyTicket {
   /** Null until triaged. */
   priority: number | null;
   irrelevant: boolean;
+  /** The specification handed to the build task. */
+  spec: string | null;
+  /** Once built: the branch (deployed on the preproduction) and its pull request. */
+  build: { branch: string; pr: string } | null;
 }
 
 /** What a triage run receives: new tickets, and open ones to spot duplicates. */
@@ -114,6 +138,7 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
   new: 'Reçu',
   triaged: 'En étude',
   accepted: 'Accepté',
+  building: 'En construction',
   rejected: 'Pas retenu',
   done: 'Livré',
 };

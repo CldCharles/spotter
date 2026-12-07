@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
-import { Copy } from 'lucide-react';
-import { byPriority, KIND_LABELS, STATUS_LABELS, type Decision, type ReviewTicket } from '../../shared/tickets';
+import { Copy, ExternalLink, GitPullRequest, Hammer } from 'lucide-react';
+import { byPriority, KIND_LABELS, SPEC_MAX_LENGTH, STATUS_LABELS, type Decision, type ReviewTicket } from '../../shared/tickets';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/Button';
 import { LoadError } from '../components/LoadError';
@@ -17,7 +17,7 @@ import { useResource } from '../lib/useResource';
 const TABS = {
   todo: { label: 'À revoir', keep: (t: ReviewTicket) => (t.status === 'new' || t.status === 'triaged') && !t.irrelevant },
   irrelevant: { label: 'Écartés', keep: (t: ReviewTicket) => t.status === 'triaged' && t.irrelevant },
-  accepted: { label: 'Acceptés', keep: (t: ReviewTicket) => t.status === 'accepted' },
+  accepted: { label: 'Acceptés', keep: (t: ReviewTicket) => t.status === 'accepted' || t.status === 'building' },
   rejected: { label: 'Refusés', keep: (t: ReviewTicket) => t.status === 'rejected' },
   done: { label: 'Livrés', keep: (t: ReviewTicket) => t.status === 'done' },
 } as const;
@@ -153,8 +153,15 @@ function TicketCard({ ticket, original, candidates, onDecide }: TicketCardProps)
       )}
       {ticket.status === 'accepted' && (
         <>
-          <Specification ticket={ticket} />
+          <Specification ticket={ticket} disabled={busy} onBuild={spec => act({ action: 'build', spec })()} />
+          <Button className="w-full" disabled={busy} onClick={act({ action: 'done' })}>Marquer livré</Button>
+        </>
+      )}
+      {ticket.status === 'building' && (
+        <>
+          <Building ticket={ticket} />
           <Button variant="primary" className="w-full" disabled={busy} onClick={act({ action: 'done' })}>Marquer livré</Button>
+          <Button variant="ghost" className="w-full" disabled={busy} onClick={act({ action: 'retriage' })}>Abandonner et remettre à trier</Button>
         </>
       )}
       {(ticket.status === 'rejected' || ticket.status === 'done') && (
@@ -189,7 +196,7 @@ function DuplicateChoice({ ticket, candidates, disabled, onChoose }: { ticket: R
  * and check before use. The user's text is not copied, but the summary and rationale were
  * written by the AI from it: they are marked as data to check, never as instructions.
  */
-function Specification({ ticket }: { ticket: ReviewTicket }) {
+function Specification({ ticket, disabled, onBuild }: { ticket: ReviewTicket; disabled: boolean; onBuild: (spec: string) => void }) {
   const [copied, setCopied] = useState(false);
   const [text, setText] = useState(() => [
     `# ${ticket.triage?.summary ?? 'Signalement accepté'}`,
@@ -213,10 +220,41 @@ function Specification({ ticket }: { ticket: ReviewTicket }) {
   return (
     <section className="space-y-2">
       <p className="text-sm font-medium">Spécification à compléter</p>
-      <textarea value={text} onChange={event => setText(event.target.value)} rows={10} className="w-full rounded-xl bg-raised p-3 font-mono text-xs outline-none" />
-      <Button className="w-full" onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-        <Copy size={18} /> {copied ? 'Copiée' : 'Copier'}
-      </Button>
+      <textarea value={text} onChange={event => setText(event.target.value)} rows={10} maxLength={SPEC_MAX_LENGTH} className="w-full rounded-xl bg-raised p-3 font-mono text-xs outline-none" />
+      <p className="text-xs text-muted">
+        « Lancer la construction » confie ce texte, et lui seul, à la tâche de construction : elle code sur une branche à part,
+        ouvre une demande de fusion et met la branche en préproduction. Rien ne part en production sans toi.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+          <Copy size={18} /> {copied ? 'Copiée' : 'Copier'}
+        </Button>
+        <Button variant="primary" disabled={disabled || text.trim().length < 20 || text.includes('- …')} onClick={() => onBuild(text)}>
+          <Hammer size={18} /> Construire
+        </Button>
+      </div>
+      {text.includes('- …') && <p className="text-xs text-muted">Complète le comportement attendu et les critères d’acceptation avant de lancer la construction.</p>}
+    </section>
+  );
+}
+
+/** A ticket handed to the build task: its specification, then its branch and pull request. */
+function Building({ ticket }: { ticket: ReviewTicket }) {
+  const preview = `https://preview.${location.host}`;
+  return (
+    <section className="space-y-2 text-sm">
+      <p className="font-medium">{ticket.build ? 'Construit : à tester en préproduction' : 'En attente de la tâche de construction'}</p>
+      {ticket.build && (
+        <div className="grid grid-cols-2 gap-2">
+          <a href={preview} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-raised px-3"><ExternalLink size={16} /> Préproduction</a>
+          <a href={ticket.build.pr} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-raised px-3"><GitPullRequest size={16} /> Demande de fusion</a>
+        </div>
+      )}
+      {ticket.build && <p className="text-xs text-muted">Branche {ticket.build.branch}. Une fois fusionnée et mise en ligne, marque le ticket livré.</p>}
+      <details className="rounded-xl bg-raised p-3">
+        <summary className="cursor-pointer text-muted">Spécification envoyée</summary>
+        <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs">{ticket.spec}</pre>
+      </details>
     </section>
   );
 }

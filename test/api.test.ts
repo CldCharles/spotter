@@ -37,12 +37,25 @@ describe('API', () => {
   let ctx: Awaited<ReturnType<typeof setup>>;
   beforeEach(async () => { ctx = await setup(); });
 
-  it('sets a strict HttpOnly session cookie scoped to the API', async () => {
+  it('sets a strict HttpOnly session cookie', async () => {
     const response = await request(ctx.app).post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: 'un-mot-de-passe-solide' });
     const cookie = response.headers['set-cookie']![0]!;
+    expect(cookie).toMatch(/^spotter_session=/);
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/SameSite=Strict/);
-    expect(cookie).toMatch(/Path=\/api/);
+  });
+
+  it('names the session cookie __Host- in production, so another site of the domain cannot plant it', async () => {
+    const db = openDatabase(':memory:');
+    const auth = createAuthService(db, { maxUsers: 3 });
+    await auth.setOwner('charles', 'un-mot-de-passe-solide');
+    const app = createApp({ config: { ...config, production: true }, auth, training: createTrainingRepository(db), body: createBodyRepository(db), exercises: createExerciseRepository(db), tickets: createTicketRepository(db) });
+    const response = await request(app).post('/api/auth/login').set('Origin', ORIGIN).send({ username: 'charles', password: 'un-mot-de-passe-solide' }).expect(204);
+    const cookie = response.headers['set-cookie']![0]!;
+    expect(cookie).toMatch(/^__Host-spotter_session=[^;]+; Max-Age=\d+; Path=\/; Expires=[^;]+; HttpOnly; Secure; SameSite=Strict$/);
+    const token = cookie.split(';')[0]!;
+    await request(app).get('/api/auth/me').set('Cookie', token).expect(200);
+    await request(app).get('/api/auth/me').set('Cookie', token.replace('__Host-', '')).expect(401);
   });
 
   it('refuses a wrong password, then blocks after too many failures', async () => {

@@ -7,22 +7,26 @@ import {
 import { AuthError, SESSION_DAYS, type AuthService } from './service.js';
 import { GOOGLE_FLOW_MS, type GoogleClient, type GoogleFlow, type GoogleIntent } from './google.js';
 
-const COOKIE = 'spotter_session';
-/** The `state` of a sign-in with Google, sent back only to the callback. */
-const GOOGLE_COOKIE = 'spotter_google';
-const GOOGLE_PATH = '/api/auth/google';
+/**
+ * Cookie names. In production (HTTPS) they carry the `__Host-` prefix: the browser then only
+ * accepts them from this exact host, Secure, with Path=/ and no Domain. Another site under the
+ * same domain (the preproduction, the portfolio) cannot plant or shadow them.
+ */
+const cookieNames = (secure: boolean) => secure
+  ? { session: '__Host-spotter_session', google: '__Host-spotter_google' }
+  : { session: 'spotter_session', google: 'spotter_google' };
 
-const sessionToken = (request: Request) => parseCookie(request.headers.cookie ?? '')[COOKIE];
+const sessionToken = (request: Request, secure: boolean) => parseCookie(request.headers.cookie ?? '')[cookieNames(secure).session];
 
 /** The signed-in user, set by requireUser. */
 export const currentUser = (response: Response) => response.locals.user as CurrentUser;
 
 function setSessionCookie(response: Response, token: string, secure: boolean) {
-  response.cookie(COOKIE, token, {
+  response.cookie(cookieNames(secure).session, token, {
     httpOnly: true, // unreadable from JavaScript
     secure, // HTTPS only in production
     sameSite: 'strict', // never sent by requests coming from another site
-    path: '/api',
+    path: '/',
     maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
   });
 }
@@ -30,12 +34,12 @@ function setSessionCookie(response: Response, token: string, secure: boolean) {
 /** Starts a flow with Google: the state goes in a cookie, the app sends the browser to `url`. */
 function startGoogle(request: Request, response: Response, google: GoogleClient, flow: GoogleFlow, secure: boolean) {
   const { state, url } = google.start(flow, request.ip ?? 'unknown');
-  response.cookie(GOOGLE_COOKIE, state, {
+  response.cookie(cookieNames(secure).google, state, {
     httpOnly: true,
     secure,
     // Lax, not Strict: the cookie must come back with the redirection from Google's site.
     sameSite: 'lax',
-    path: GOOGLE_PATH,
+    path: '/',
     maxAge: GOOGLE_FLOW_MS,
   });
   response.json({ url });
@@ -72,8 +76,9 @@ export function authRoutes(auth: AuthService, secureCookie: boolean, google: Goo
   // with `?google=<result>` for it to show.
   router.get('/google/callback', async (request, response) => {
     const client = request.ip ?? 'unknown';
-    const cookieState = parseCookie(request.headers.cookie ?? '')[GOOGLE_COOKIE];
-    response.clearCookie(GOOGLE_COOKIE, { path: GOOGLE_PATH });
+    const names = cookieNames(secureCookie);
+    const cookieState = parseCookie(request.headers.cookie ?? '')[names.google];
+    response.clearCookie(names.google, { path: '/', secure: secureCookie, httpOnly: true, sameSite: 'lax' });
     const back = (path: string, result: string) => response.redirect(303, `${path}?google=${encodeURIComponent(result)}`);
 
     const state = typeof request.query.state === 'string' ? request.query.state : '';
@@ -128,11 +133,11 @@ export function authRoutes(auth: AuthService, secureCookie: boolean, google: Goo
   });
 
   router.post('/logout', (request, response) => {
-    auth.logout(sessionToken(request));
-    response.clearCookie(COOKIE, { path: '/api' }).status(204).end();
+    auth.logout(sessionToken(request, secureCookie));
+    response.clearCookie(cookieNames(secureCookie).session, { path: '/', secure: secureCookie, httpOnly: true, sameSite: 'strict' }).status(204).end();
   });
 
-  router.get('/me', requireUser(auth), (_request, response) => {
+  router.get('/me', requireUser(auth, secureCookie), (_request, response) => {
     response.json(currentUser(response));
   });
 
@@ -153,20 +158,20 @@ export function accountRoutes(auth: AuthService, secureCookie: boolean, google: 
   });
 
   router.delete('/account/google', (request, response) => {
-    auth.unlinkGoogle(currentUser(response).id, sessionToken(request)!);
+    auth.unlinkGoogle(currentUser(response).id, sessionToken(request, secureCookie)!);
     response.json({ ...currentUser(response), google: null });
   });
 
   router.put('/account/password', async (request, response) => {
     const { current, next } = changePasswordSchema.parse(request.body);
-    await auth.changePassword(currentUser(response).id, current, next, sessionToken(request)!);
+    await auth.changePassword(currentUser(response).id, current, next, sessionToken(request, secureCookie)!);
     response.status(204).end();
   });
 
   router.delete('/account', async (request, response) => {
     const { password } = deleteAccountSchema.parse(request.body);
     await auth.deleteAccount(currentUser(response).id, password);
-    response.clearCookie(COOKIE, { path: '/api' }).status(204).end();
+    response.clearCookie(cookieNames(secureCookie).session, { path: '/', secure: secureCookie, httpOnly: true, sameSite: 'strict' }).status(204).end();
   });
 
   router.put('/account/gym', (request, response) => {
@@ -184,9 +189,9 @@ export function accountRoutes(auth: AuthService, secureCookie: boolean, google: 
 }
 
 /** Lets the request through only with a valid session cookie. */
-export function requireUser(auth: AuthService) {
+export function requireUser(auth: AuthService, secure: boolean) {
   return (request: Request, response: Response, next: NextFunction) => {
-    const user = auth.userFor(sessionToken(request));
+    const user = auth.userFor(sessionToken(request, secure));
     if (!user) {
       response.status(401).json({ error: 'UNAUTHENTICATED' });
       return;

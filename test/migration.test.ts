@@ -30,7 +30,7 @@ it('moves a single-user database to several users, all existing data owned by th
 
   const db = openDatabase(path);
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(6);
+    expect(db.pragma('user_version', { simple: true })).toBe(7);
     expect(db.prepare('SELECT id, username, is_owner, gym FROM users').all()).toEqual([{ id: 1, username: 'charles', is_owner: 1, gym: 'gymbox-sinchon-1' }]);
     for (const table of ['sessions', 'programs', 'workouts', 'body_profile', 'body_measurements']) {
       expect(db.prepare(`SELECT user_id FROM ${table}`).all(), table).toEqual([{ user_id: 1 }]);
@@ -88,7 +88,7 @@ it('adds the tickets table to a version 4 database, keeping its data', () => {
 
   const db = openDatabase(path);
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(6);
+    expect(db.pragma('user_version', { simple: true })).toBe(7);
     expect(db.prepare('SELECT count(*) AS n FROM programs').get()).toEqual({ n: 1 });
     db.prepare("INSERT INTO tickets (id, user_id, kind, text, context, created_at, status) VALUES ('t1', 1, 'bug', 'Un bug précis', '{}', 'now', 'new')").run();
     db.prepare('DELETE FROM users WHERE id = 1').run();
@@ -102,13 +102,14 @@ it('adds the Google link to a version 5 database: existing accounts keep their p
   const v5 = openDatabase(path);
   v5.pragma('user_version = 5');
   v5.exec(`DROP INDEX users_by_google_sub;
+           ALTER TABLE tickets DROP COLUMN spec; ALTER TABLE tickets DROP COLUMN build_branch; ALTER TABLE tickets DROP COLUMN build_pr;
            ALTER TABLE users DROP COLUMN google_sub; ALTER TABLE users DROP COLUMN google_email;`);
   v5.prepare("INSERT INTO users (username, password_hash, is_owner, created_at) VALUES ('charles', 'scrypt-v1:a:b', 1, 'now')").run();
   v5.close();
 
   const db = openDatabase(path);
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(6);
+    expect(db.pragma('user_version', { simple: true })).toBe(7);
     expect(db.prepare('SELECT password_hash, google_sub, google_email FROM users').get())
       .toEqual({ password_hash: 'scrypt-v1:a:b', google_sub: null, google_email: null });
     const link = db.prepare('UPDATE users SET google_sub = ? WHERE id = ?');

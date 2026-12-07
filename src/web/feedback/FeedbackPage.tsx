@@ -128,7 +128,7 @@ function MyTickets({ tickets }: { tickets: MyTicket[] }) {
           <li key={ticket.id} className="space-y-1 py-3 text-sm">
             <p className="flex justify-between gap-2 text-muted">
               <span>{KIND_LABELS[ticket.kind]} · {formatDate(ticket.createdAt)}</span>
-              <span className={ticket.status === 'done' || ticket.status === 'accepted' ? 'font-medium text-accent' : ''}>{STATUS_LABELS[ticket.status]}</span>
+              <span className={ticket.status === 'done' || ticket.status === 'accepted' || ticket.status === 'building' ? 'font-medium text-accent' : ''}>{STATUS_LABELS[ticket.status]}</span>
             </p>
             <p className="line-clamp-3 whitespace-pre-wrap break-words">{ticket.text}</p>
             {ticket.note && <p className="text-muted">Réponse : {ticket.note}</p>}

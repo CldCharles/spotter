@@ -155,6 +155,11 @@ const MIGRATIONS = [
   `ALTER TABLE users ADD COLUMN google_sub TEXT;
    ALTER TABLE users ADD COLUMN google_email TEXT;
    CREATE UNIQUE INDEX users_by_google_sub ON users (google_sub);`,
+  // v7: building accepted tickets. The owner hands a checked specification to the build task,
+  // which reports the branch (deployed on the preproduction) and the pull request.
+  `ALTER TABLE tickets ADD COLUMN spec TEXT;
+   ALTER TABLE tickets ADD COLUMN build_branch TEXT;
+   ALTER TABLE tickets ADD COLUMN build_pr TEXT;`,
 ];
 
 export function openDatabase(path: string): Db {
