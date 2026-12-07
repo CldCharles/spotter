@@ -5,6 +5,8 @@ export interface Config {
   production: boolean;
   host: string;
   port: number;
+  /** Listen on this Unix socket instead of host:port (the preproduction has no network). */
+  socketPath: string | null;
   databasePath: string;
   /** Exact public origin (https://gym.example.com). Writes from any other origin are refused. */
   publicOrigin: string;
@@ -22,6 +24,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     production,
     host: env.HOST ?? '127.0.0.1',
     port: Number(env.PORT ?? 3010),
+    socketPath: env.SOCKET_PATH || null,
     databasePath: env.DATABASE_PATH ?? fileURLToPath(new URL('../../data/spotter.sqlite', import.meta.url)),
     publicOrigin,
     maxUsers: Number(env.MAX_USERS ?? 20),

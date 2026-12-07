@@ -184,17 +184,24 @@ La dernière accepte un argument : la garde et le script n'acceptent que `main` 
 ### Préproduction
 
 `deploy/preview/` : utilisateur `spotter-preview`, code dans `/opt/spotter-preview/app`, service
-`spotter-preview` (port 3012 seulement, 160 Mo, 25 % de processeur, aucune connexion sortante,
-production inaccessible), site Caddy `preview.gym.joglapv.com` (non indexé), pas de connexion Google.
+`spotter-preview` (aucun réseau : espace réseau privé, Caddy passe par le socket Unix
+`/run/spotter-preview/http.sock` ; 160 Mo, 25 % de processeur, production inaccessible), site
+Caddy `preview.gym.joglapv.com` (non indexé), pas de connexion Google. Le systemd d'Ubuntu n'a pas
+`SocketBindDeny` (compilé sans BPF_FRAMEWORK) : c'est l'absence de réseau qui empêche le code d'une
+branche de prendre le port de la production.
 
 Le code d'une branche n'est pas relu : la seule vraie frontière est le bac à sable systemd
 (désactiver les scripts d'installation des paquets protège seulement d'un paquet piégé). Chaque
 mise en ligne (`deploy/preview/deploy.sh`, lancé en root) :
 
 - refuse tout autre nom que `main` ou `build/<nom>`, et refuse si le disque manque de place ;
-- clone la branche dans un dossier neuf, installe et compile en `spotter-preview`, dans un bac à
+- clone la branche dans un dossier neuf et installe ses paquets en `spotter-preview`, dans un bac à
   sable (écriture limitée à `/opt/spotter-preview`, HOME jetable, production, Caddy et portfolio
-  inaccessibles, aucun port ouvert, 450 Mo, 15 minutes) : une branche ne laisse rien à la suivante ;
+  inaccessibles, 450 Mo, 10 minutes) : une branche ne laisse rien à la suivante. Cette étape a le
+  réseau ; y tournent seulement git, npm et les scripts de `better-sqlite3` et `esbuild` (que la
+  branche pourrait détourner par le fichier de verrouillage : risque résiduel, limité à cette
+  étape et à un redémarrage de la production pendant ce temps) ;
+- compile, puis crée la base, **sans réseau** ;
 - recrée la base avec des données fictives (`src/server/preview/seed.ts`) et bascule les dossiers,
   toujours en `spotter-preview` : root ne touche jamais un fichier de ces dossiers.
 

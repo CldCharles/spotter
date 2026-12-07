@@ -3,5 +3,5 @@ __DOMAIN__ {
 	encode zstd gzip
 	# Jamais dans les moteurs de recherche.
 	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy 127.0.0.1:3012
+	reverse_proxy unix//run/spotter-preview/http.sock
 }

@@ -10,7 +10,8 @@
 # - root ne manipule jamais de fichier dans les dossiers de spotter-preview (liens symboliques
 #   piégés) : clonage, compilation, base et échange des dossiers se font en spotter-preview ;
 # - tout ce code tourne dans des bacs à sable systemd : production, Caddy et métadonnées du
-#   serveur inaccessibles, aucun port ouvert, mémoire, processeur et durée limités ;
+#   serveur inaccessibles, mémoire, processeur et durée limités ; seuls le clonage et
+#   l'installation des paquets ont le réseau, la compilation et la base n'en ont pas ;
 # - chaque mise en ligne repart d'un clone neuf et d'un HOME jetable : une branche ne laisse
 #   rien (configuration git ou npm, crochets) à la suivante.
 set -euo pipefail
@@ -50,26 +51,31 @@ readonly -a jail=(
   -p NoNewPrivileges=yes -p ProtectKernelTunables=yes -p ProtectKernelModules=yes -p ProtectKernelLogs=yes
   -p ProtectControlGroups=yes -p RestrictSUIDSGID=yes -p LockPersonality=yes
   -p "InaccessiblePaths=-/opt/spotter -/var/lib/spotter -/var/backups/spotter -/etc/spotter -/etc/caddy -/var/lib/caddy -/opt/portfolio"
-  -p SocketBindDeny=any -p IPAddressDeny=169.254.169.254
+  -p IPAddressDeny=169.254.169.254
   -p CPUQuota=50% -p TasksMax=256 -p OOMScoreAdjust=800 -p MemorySwapMax=0
   -E HOME=/tmp -E PATH="$PATH" -E LC_ALL=C -E NPM_CONFIG_UPDATE_NOTIFIER=false -E NPM_CONFIG_FUND=false
 )
 
-echo "== Code et compilation ($ref), dans un clone neuf"
-# Le propriétaire du compte n'est pas encore lisible ici : le dossier de configuration reste caché.
+echo "== Code ($ref), dans un clone neuf, et paquets"
+# Le compte de préproduction n'est pas lisible ici : son dossier reste caché. Cette étape a le
+# réseau (git, npm) : seuls tournent git, npm et les scripts des deux paquets natifs connus.
 systemd-run "${jail[@]}" -p WorkingDirectory="$home" -p ReadWritePaths="$home" \
-  -p InaccessiblePaths=-/etc/spotter-preview -p MemoryMax=450M -p MemoryHigh=400M -p RuntimeMaxSec=900 \
+  -p InaccessiblePaths=-/etc/spotter-preview -p MemoryMax=450M -p MemoryHigh=400M -p RuntimeMaxSec=600 \
   /bin/bash -c '
     set -euo pipefail
     rm -rf -- next
     git clone --quiet --depth 1 --branch "$1" --single-branch -- "$2" next
     cd next
     git log -1 --format="Commit %h : %s"
-    # Scripts d installation désactivés, sauf ceux des deux paquets natifs connus.
     npm ci --ignore-scripts --no-audit --loglevel=error
     npm rebuild --loglevel=error better-sqlite3 esbuild
-    npm run --silent build
-  ' deploy "$ref" "$repository"
+  ' fetch "$ref" "$repository"
+
+echo "== Compilation, sans réseau"
+# Le code de la branche (vite.config, tsc…) tourne ici : aucun réseau, donc aucun port.
+systemd-run "${jail[@]}" -p WorkingDirectory="$home/next" -p ReadWritePaths="$home" -p PrivateNetwork=yes \
+  -p InaccessiblePaths=-/etc/spotter-preview -p MemoryMax=450M -p MemoryHigh=400M -p RuntimeMaxSec=600 \
+  /usr/bin/npm run --silent build
 
 echo "== Base de données fictives et bascule"
 restart() { systemctl start spotter-preview || true; }
@@ -77,7 +83,7 @@ trap restart EXIT
 systemctl stop spotter-preview
 # seed.js est le code de la branche : il ne lit que le compte de préproduction et n'écrit que
 # dans les dossiers de spotter-preview.
-systemd-run "${jail[@]}" -p WorkingDirectory="$home" -p ReadWritePaths="$home $data" \
+systemd-run "${jail[@]}" -p WorkingDirectory="$home" -p ReadWritePaths="$home $data" -p PrivateNetwork=yes \
   -p MemoryMax=200M -p RuntimeMaxSec=120 \
   /bin/bash -c '
     set -euo pipefail
@@ -94,7 +100,7 @@ trap - EXIT
 
 domain="$(sed -n 's#^PUBLIC_ORIGIN=https://##p' /etc/spotter-preview/preview.env)"
 for attempt in $(seq 1 20); do
-  if curl -fsS http://127.0.0.1:3012/api/health >/dev/null; then
+  if curl -fsS --unix-socket /run/spotter-preview/http.sock http://preview/api/health >/dev/null; then
     echo "Préproduction en ligne : https://$domain ($ref)"
     exit 0
   fi

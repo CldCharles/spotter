@@ -10,7 +10,7 @@ import { createExerciseRepository } from '../src/server/exercises/repository';
 import { createTicketRepository } from '../src/server/tickets/repository';
 
 const ORIGIN = 'https://gym.example.com';
-const config: Config = { production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3, google: null };
+const config: Config = { production: false, host: '127.0.0.1', port: 0, socketPath: null, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 3, google: null };
 const PROGRAM_ID = '2b9a6c1e-8f0d-4a4e-9a51-0c8f6f0e7a10';
 const WORKOUT_ID = '9d2f0b1a-3c4e-4f5a-8b6c-7d8e9f0a1b2c';
 

@@ -16,7 +16,7 @@ import { createTicketRepository } from '../src/server/tickets/repository';
 const ORIGIN = 'https://gym.example.com';
 const CLIENT_ID = 'spotter-test.apps.googleusercontent.com';
 const config: Config = {
-  production: false, host: '127.0.0.1', port: 0, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 4,
+  production: false, host: '127.0.0.1', port: 0, socketPath: null, databasePath: ':memory:', publicOrigin: ORIGIN, maxUsers: 4,
   google: { clientId: CLIENT_ID, clientSecret: 'secret-de-test' },
 };
 const OWNER_PASSWORD = 'mot-de-passe-du-proprio';
