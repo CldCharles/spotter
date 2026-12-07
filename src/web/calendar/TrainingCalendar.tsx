@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Workout } from '../../shared/schemas';
 import { localDateKey } from '../../shared/stats';
 import { DayLog } from './DayLog';
-import { monthGrid } from './month';
+import { initialDay, monthGrid } from './month';
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
@@ -16,8 +16,10 @@ interface TrainingCalendarProps {
 /** Month view: training days are highlighted; touching a day shows what was done. */
 export function TrainingCalendar({ workouts, onDelete }: TrainingCalendarProps) {
   const today = new Date();
-  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selected, setSelected] = useState(() => localDateKey(today));
+  // Opens on the most recent workout when this month is empty (e.g. right after a Strong import).
+  const [opening] = useState(() => initialDay(workouts.map(workout => workout.finishedAt), today));
+  const [month, setMonth] = useState(() => new Date(opening.getFullYear(), opening.getMonth(), 1));
+  const [selected, setSelected] = useState(() => localDateKey(opening));
 
   const byDay = useMemo(() => {
     const map = new Map<string, Workout[]>();

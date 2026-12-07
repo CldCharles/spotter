@@ -85,4 +85,13 @@ describe('conversion to Spotter', () => {
     expect(converted[0]!.input.exercises[0]!.plan).toEqual({ exerciseId: 'barbell-bench-press', sets: 3, repsMin: 6, repsMax: 10, restSeconds: 120 });
     expect(programsFrom(converted, 2)).toEqual([{ name: 'Push', exercises: converted[1]!.input.exercises.map(exercise => exercise.plan) }]);
   });
+
+  it('keeps every set done but plans 10 sets at most, as the server allows', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => `2026-03-09 19:00:00,Asia/Seoul (+09:00),Volume,3600,,Bench Press (Barbell),${i + 1},50,10,,,,,,`);
+    const data = parseStrongExport([RECENT.split('\n')[0], ...rows].join('\n'));
+    const [converted] = toWorkoutInputs(data, 'kg', new Map([['Bench Press (Barbell)', 'barbell-bench-press']]));
+    expect(converted!.input.exercises[0]!.sets).toHaveLength(12);
+    expect(converted!.input.exercises[0]!.plan.sets).toBe(10);
+    expect(workoutInputSchema.safeParse(converted!.input).success).toBe(true);
+  });
 });
