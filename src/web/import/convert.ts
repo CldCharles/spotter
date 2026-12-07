@@ -42,6 +42,7 @@ export function guessMuscle(strongName: string): Muscle {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const LIMIT = 20; // exercises per workout and sets per exercise, as the server allows
+const PLANNED_SETS = 10; // sets of a planned exercise, as the server allows
 
 export interface ConvertedWorkout {
   workout: StrongWorkout;
@@ -50,7 +51,8 @@ export interface ConvertedWorkout {
 
 /**
  * Builds the Spotter workouts. `exerciseIds` gives the Spotter id of every Strong name.
- * Values beyond the app's limits are clamped (500 kg, 100 reps, 20 sets, 20 exercises).
+ * Values beyond the app's limits are clamped (500 kg, 100 reps, 20 sets, 20 exercises; the plan
+ * of an exercise counts 10 sets at most, the sets done are all kept).
  */
 export function toWorkoutInputs(data: StrongExport, unit: WeightUnit, exerciseIds: Map<string, string>): ConvertedWorkout[] {
   return data.workouts.flatMap(workout => {
@@ -62,7 +64,7 @@ export function toWorkoutInputs(data: StrongExport, unit: WeightUnit, exerciseId
       return [{
         plan: {
           exerciseId,
-          sets: sets.length,
+          sets: Math.max(1, Math.min(sets.length, PLANNED_SETS)),
           repsMin: Math.min(...reps),
           repsMax: Math.max(...reps),
           restSeconds: clamp(Math.round(exercise.restSeconds ?? 90), 0, 600),
