@@ -35,7 +35,18 @@ export interface StrongExport {
   exercises: Map<string, number>;
 }
 
-export class StrongFormatError extends Error {}
+/**
+ * Name of a Strong workout without one. It is part of the workout's id (workoutId), so it never
+ * changes with the language: the name shown is translated when converting (convert.ts).
+ */
+export const UNNAMED_WORKOUT = 'Séance';
+
+/** Why a file cannot be read, as a reason the import screen explains in the language in use. */
+export class StrongFormatError extends Error {
+  constructor(readonly reason: 'empty' | 'not-strong' | 'bad-date' | 'no-workouts', readonly detail = '') {
+    super(`Strong export: ${reason}${detail ? ` (${detail})` : ''}`);
+  }
+}
 
 /** RFC 4180 CSV: quoted fields may contain the separator, quotes ("") and line breaks. */
 export function parseCsv(text: string, separator: string): string[][] {
@@ -80,7 +91,7 @@ function toInstant(date: string, timezone: string): string {
   const local = date.trim().replace(' ', 'T');
   // Without an offset (older exports), the time is read in the phone's own time zone.
   const instant = new Date(offset ? `${local}${offset}` : local);
-  if (Number.isNaN(instant.getTime())) throw new StrongFormatError(`Date illisible : ${date}`);
+  if (Number.isNaN(instant.getTime())) throw new StrongFormatError('bad-date', date);
   return instant.toISOString();
 }
 
@@ -88,7 +99,7 @@ export function parseStrongExport(text: string): StrongExport {
   const firstLine = text.replace(/^﻿/, '').split(/\r?\n/, 1)[0] ?? '';
   const separator = firstLine.split(';').length > firstLine.split(',').length ? ';' : ',';
   const [header, ...rows] = parseCsv(text.replace(/^﻿/, ''), separator);
-  if (!header) throw new StrongFormatError('Fichier vide.');
+  if (!header) throw new StrongFormatError('empty');
 
   const normalize = (title: string) => title.trim().toLowerCase();
   const exact = (...names: string[]) => header.findIndex(title => names.includes(normalize(title)));
@@ -106,7 +117,7 @@ export function parseStrongExport(text: string): StrongExport {
     rest: prefix('rest timer'),
   };
   if (at.date < 0 || at.workout < 0 || at.exercise < 0 || at.weight < 0 || at.reps < 0) {
-    throw new StrongFormatError('Ce fichier ne ressemble pas à un export Strong (colonnes Date, Workout, Exercise, Weight, Reps).');
+    throw new StrongFormatError('not-strong');
   }
   const weightTitle = header[at.weight]!.toLowerCase();
   const unit: WeightUnit | null = weightTitle.includes('lbs') ? 'lbs' : weightTitle.includes('kg') ? 'kg' : null;
@@ -127,7 +138,7 @@ export function parseStrongExport(text: string): StrongExport {
       const startedAt = toInstant(value(at.date), value(at.timezone));
       const duration = durationSeconds(value(at.duration) || '0');
       workout = {
-        name: value(at.workout) || 'Séance',
+        name: value(at.workout) || UNNAMED_WORKOUT,
         startedAt,
         finishedAt: new Date(Date.parse(startedAt) + duration * 1000).toISOString(),
         exercises: [],

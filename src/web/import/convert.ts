@@ -1,6 +1,7 @@
 import { CATALOG, type Equipment, type Muscle } from '../../shared/catalog';
 import type { CustomExercise, ProgramInput, WorkoutInput } from '../../shared/schemas';
-import { toKg, type StrongExport, type StrongWorkout, type WeightUnit } from './strong';
+import { messages } from '../i18n/i18n';
+import { toKg, UNNAMED_WORKOUT, type StrongExport, type StrongWorkout, type WeightUnit } from './strong';
 
 // From a Strong export to Spotter: which exercise each Strong name becomes, then the workouts
 // and programs to save. Pure functions, tested in test/strong-import.test.ts.
@@ -77,7 +78,7 @@ export function toWorkoutInputs(data: StrongExport, unit: WeightUnit, exerciseId
       workout,
       input: {
         programId: null,
-        programName: workout.name.slice(0, 60) || 'Séance',
+        programName: (workout.name === UNNAMED_WORKOUT ? messages().import.untitled : workout.name).slice(0, 60) || messages().import.untitled,
         startedAt: workout.startedAt,
         finishedAt: workout.finishedAt,
         exercises,

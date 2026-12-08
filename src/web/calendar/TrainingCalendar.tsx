@@ -4,9 +4,8 @@ import type { Workout } from '../../shared/schemas';
 import { localDateKey } from '../../shared/stats';
 import { DayLog } from './DayLog';
 import { initialDay, monthGrid } from './month';
-
-const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+import { formatMonth, weekdayNames } from '../lib/format';
+import { useI18n } from '../i18n/LanguageContext';
 
 interface TrainingCalendarProps {
   workouts: Workout[];
@@ -15,6 +14,7 @@ interface TrainingCalendarProps {
 
 /** Month view: training days are highlighted; touching a day shows what was done. */
 export function TrainingCalendar({ workouts, onDelete }: TrainingCalendarProps) {
+  const { t } = useI18n();
   const today = new Date();
   // Opens on the most recent workout when this month is empty (e.g. right after a Strong import).
   const [opening] = useState(() => initialDay(workouts.map(workout => workout.finishedAt), today));
@@ -37,17 +37,17 @@ export function TrainingCalendar({ workouts, onDelete }: TrainingCalendarProps) 
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl bg-surface p-3" aria-label="Calendrier des séances">
+      <section className="rounded-2xl bg-surface p-3" aria-label={t.calendar.title}>
         <header className="flex items-center">
-          <button type="button" aria-label="Mois précédent" onClick={() => shiftMonth(-1)} className="grid size-11 place-items-center text-muted"><ChevronLeft size={20} /></button>
+          <button type="button" aria-label={t.calendar.previous} onClick={() => shiftMonth(-1)} className="grid size-11 place-items-center text-muted"><ChevronLeft size={20} /></button>
           <div className="flex-1 text-center">
-            <h2 className="font-semibold first-letter:uppercase">{monthFormat.format(month)}</h2>
-            <p className="text-xs text-muted">{monthCount} jour{monthCount > 1 ? 's' : ''} d’entraînement</p>
+            <h2 className="font-semibold first-letter:uppercase">{formatMonth(month)}</h2>
+            <p className="text-xs text-muted">{t.calendar.trainingDays(monthCount)}</p>
           </div>
-          <button type="button" aria-label="Mois suivant" onClick={() => shiftMonth(1)} className="grid size-11 place-items-center text-muted"><ChevronRight size={20} /></button>
+          <button type="button" aria-label={t.calendar.next} onClick={() => shiftMonth(1)} className="grid size-11 place-items-center text-muted"><ChevronRight size={20} /></button>
         </header>
         <div className="mt-2 grid grid-cols-7 text-center text-xs text-muted" aria-hidden>
-          {WEEKDAYS.map((day, index) => <span key={index} className="py-1">{day}</span>)}
+          {weekdayNames().map((day, index) => <span key={index} className="py-1">{day}</span>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {weeks.flat().map((day, index) => {
@@ -62,7 +62,7 @@ export function TrainingCalendar({ workouts, onDelete }: TrainingCalendarProps) 
                 type="button"
                 onClick={() => setSelected(key)}
                 aria-pressed={isSelected}
-                aria-label={`${day.getDate()}${trained ? ', séance faite' : ''}`}
+                aria-label={trained ? t.calendar.trainedDay(day.getDate()) : String(day.getDate())}
                 className={[
                   'grid aspect-square place-items-center rounded-xl text-sm tabular-nums',
                   trained ? 'bg-accent-soft font-semibold text-accent' : 'text-text',

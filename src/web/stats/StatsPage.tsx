@@ -9,21 +9,21 @@ import { LoadError } from '../components/LoadError';
 import { Message } from '../components/Message';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
-import { formatLoad, formatWeight } from '../lib/format';
+import { compareText, formatLoad, formatShortDate, formatWeight } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { WeeklyBars } from './WeeklyBars';
-
-const shortDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+import { useI18n } from '../i18n/LanguageContext';
 
 export function StatsPage() {
   const { resource, reload } = useResource(api.workouts);
+  const { t } = useI18n();
 
   return (
     <>
-      <PageHeader title="Stats" />
-      {resource.status === 'loading' && <Message>Chargement…</Message>}
+      <PageHeader title={t.stats.title} />
+      {resource.status === 'loading' && <Message>{t.common.loading}</Message>}
       {resource.status === 'error' && <LoadError error={resource.error} onRetry={reload} />}
-      {resource.status === 'ready' && resource.data.length === 0 && <Message>Les stats apparaîtront après ta première séance.</Message>}
+      {resource.status === 'ready' && resource.data.length === 0 && <Message>{t.stats.empty}</Message>}
       {resource.status === 'ready' && resource.data.length > 0 && <Stats workouts={resource.data} />}
     </>
   );
@@ -31,6 +31,7 @@ export function StatsPage() {
 
 function Stats({ workouts }: { workouts: Workout[] }) {
   const { find, equipmentOf } = useExercises();
+  const { t } = useI18n();
   const exerciseName = (id: string) => find(id)?.name ?? id;
   const today = new Date();
   const thisWeek = localDateKey(startOfWeek(today));
@@ -40,18 +41,18 @@ function Stats({ workouts }: { workouts: Workout[] }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
-        <Tile label="Cette semaine" value={workouts.filter(w => localDateKey(startOfWeek(new Date(w.finishedAt))) === thisWeek).length} />
-        <Tile label="Ce mois" value={workouts.filter(w => localDateKey(w.finishedAt).startsWith(thisMonth)).length} />
-        <Tile label="Au total" value={workouts.length} />
+        <Tile label={t.stats.thisWeek} value={workouts.filter(w => localDateKey(startOfWeek(new Date(w.finishedAt))) === thisWeek).length} />
+        <Tile label={t.stats.thisMonth} value={workouts.filter(w => localDateKey(w.finishedAt).startsWith(thisMonth)).length} />
+        <Tile label={t.stats.total} value={workouts.length} />
       </div>
 
-      <Card title="Séances par semaine">
+      <Card title={t.stats.perWeek}>
         <WeeklyBars weeks={workoutsPerWeek(workouts, 8, today)} />
       </Card>
 
       <ExerciseProgress workouts={workouts} exerciseIds={records.map(r => r.exerciseId)} />
 
-      <Card title="Records personnels">
+      <Card title={t.stats.records}>
         <ul className="divide-y divide-line">
           {records.map(record => (
             <li key={record.exerciseId} className="flex items-center gap-3 py-2 text-sm">
@@ -59,7 +60,7 @@ function Stats({ workouts }: { workouts: Workout[] }) {
               <span className="min-w-0 flex-1 truncate">{exerciseName(record.exerciseId)}</span>
               <span className="shrink-0 text-right tabular-nums">
                 {formatLoad(record.set.weight, equipmentOf(record.exerciseId) === 'bodyweight')} × {record.set.reps}
-                <span className="block text-xs text-muted">{shortDate.format(new Date(record.date))}</span>
+                <span className="block text-xs text-muted">{formatShortDate(record.date)}</span>
               </span>
             </li>
           ))}
@@ -72,32 +73,33 @@ function Stats({ workouts }: { workouts: Workout[] }) {
 /** Progress curve of one exercise, chosen in a list of the exercises already done. */
 function ExerciseProgress({ workouts, exerciseIds }: { workouts: Workout[]; exerciseIds: string[] }) {
   const { find, equipmentOf } = useExercises();
+  const { t } = useI18n();
   const exerciseName = (id: string) => find(id)?.name ?? id;
   const [exerciseId, setExerciseId] = useState(exerciseIds[0] ?? '');
   const points = exerciseProgress(workouts, exerciseId);
   // Reps only for bodyweight work without extra load; weighted pull-ups get an estimated 1RM.
   const bodyweight = equipmentOf(exerciseId) === 'bodyweight' && points.every(point => point.set.weight === 0);
-  const unit = bodyweight ? 'répétitions max' : '1RM estimé';
+  const unit = bodyweight ? t.stats.maxReps : t.stats.estimated1rm;
 
   return (
-    <Card title="Progression">
+    <Card title={t.stats.progress}>
       <select
         value={exerciseId}
         onChange={event => setExerciseId(event.target.value)}
-        aria-label="Exercice"
+        aria-label={t.stats.exercise}
         className="mb-3 min-h-12 w-full rounded-xl bg-raised px-3"
       >
-        {[...exerciseIds].sort((a, b) => exerciseName(a).localeCompare(exerciseName(b), 'fr')).map(id => (
+        {[...exerciseIds].sort((a, b) => compareText(exerciseName(a), exerciseName(b))).map(id => (
           <option key={id} value={id}>{exerciseName(id)}</option>
         ))}
       </select>
       <p className="mb-2 text-xs text-muted">
-        {bodyweight ? 'Meilleure série de chaque séance, en répétitions.' : 'Charge que tu pourrais soulever une fois, estimée à partir de ta meilleure série de chaque séance.'}
+        {bodyweight ? t.stats.repsNote : t.stats.estimatedNote}
       </p>
       <LineChart
         title={unit}
-        points={points.map(p => ({ label: shortDate.format(new Date(p.date)), value: p.value }))}
-        format={value => (bodyweight ? `${Math.round(value)} rép.` : formatWeight(value))}
+        points={points.map(p => ({ label: formatShortDate(p.date), value: p.value }))}
+        format={value => (bodyweight ? t.format.reps(Math.round(value)) : formatWeight(value))}
       />
     </Card>
   );

@@ -6,6 +6,7 @@ import type { ExerciseInfo } from '../exercises/ExercisesContext';
 import { describeError } from '../lib/api';
 import { replaceInProgram } from '../programs/replaceInProgram';
 import { useWorkout } from './WorkoutContext';
+import { useI18n } from '../i18n/LanguageContext';
 
 interface ReplaceExerciseProps {
   /** Position of the exercise in the workout. */
@@ -16,6 +17,7 @@ interface ReplaceExerciseProps {
 /** Choose an alternative to an exercise of the workout, then replace it for today or in the program too. */
 export function ReplaceExercise({ index, onClose }: ReplaceExerciseProps) {
   const { workout, replaceExercise } = useWorkout();
+  const { t } = useI18n();
   const [chosen, setChosen] = useState<ExerciseInfo | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -31,17 +33,17 @@ export function ReplaceExercise({ index, onClose }: ReplaceExerciseProps) {
     if (!inProgram) return onClose();
     try {
       if (await replaceInProgram(workout!.programId, index, fromId!, chosen!.id)) return onClose();
-      setError('Remplacé pour cette séance. Le programme a changé entre-temps : modifie-le depuis Programmes.');
+      setError(t.replace.programChanged);
     } catch (failure) {
-      setError(`Remplacé pour cette séance seulement. Programme non modifié : ${describeError(failure)}`);
+      setError(t.replace.programFailed(describeError(failure)));
     }
     setSaving(false);
   }
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Remplacer l’exercice" className="fixed inset-0 z-10 flex items-end bg-black/40">
+    <div role="dialog" aria-modal="true" aria-label={t.replace.title} className="fixed inset-0 z-10 flex items-end bg-black/40">
       <div className="mx-auto w-full max-w-lg space-y-3 rounded-t-3xl bg-bg p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <p className="text-center">Remplacer par <span className="font-semibold">{chosen.name}</span></p>
+        <p className="text-center">{t.replace.withBefore}<span className="font-semibold">{chosen.name}</span>{t.replace.withAfter}</p>
         {error ? (
           <>
             <p role="alert" className="text-center text-sm text-danger">{error}</p>
@@ -49,9 +51,9 @@ export function ReplaceExercise({ index, onClose }: ReplaceExerciseProps) {
           </>
         ) : (
           <div className="grid gap-2">
-            <Button variant="primary" disabled={saving} onClick={() => replace(false)}>Pour cette séance</Button>
-            <Button disabled={saving} onClick={() => replace(true)}>Aussi dans le programme</Button>
-            <Button variant="ghost" disabled={saving} onClick={() => setChosen(null)}>Retour</Button>
+            <Button variant="primary" disabled={saving} onClick={() => replace(false)}>{t.replace.today}</Button>
+            <Button disabled={saving} onClick={() => replace(true)}>{t.replace.inProgram}</Button>
+            <Button variant="ghost" disabled={saving} onClick={() => setChosen(null)}>{t.common.back}</Button>
           </div>
         )}
       </div>

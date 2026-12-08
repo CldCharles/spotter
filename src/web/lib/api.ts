@@ -4,6 +4,7 @@ import type {
 } from '../../shared/schemas';
 import type { GymId } from '../../shared/catalog';
 import type { Decision, MyTicket, ReviewTicket, TicketInput } from '../../shared/tickets';
+import { messages } from '../i18n/i18n';
 
 // Client for the Spotter API. Every call sends the session cookie automatically (same origin)
 // and turns a non-2xx response into an ApiError carrying the server code. A weak signal in the
@@ -21,13 +22,25 @@ export class ApiError extends Error {
 /** Fired when the server says the session is gone, so the app can show the login screen. */
 export const SESSION_EXPIRED = 'spotter:session-expired';
 
-/** A short French explanation of why a call failed, for the person using the app. */
+/** A known server code, explained in the language in use; null for a code the app does not know. */
+export function explainCode(code: string): string | null {
+  const codes: Record<string, string> = messages().errors.codes;
+  return Object.hasOwn(codes, code) ? codes[code]! : null;
+}
+
+/**
+ * A short explanation of why a call failed, for the person using the app. The server only
+ * sends codes ("NO_SEATS"): the text is chosen here, in the language in use.
+ */
 export function describeError(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Pas de réponse du serveur : vérifie ta connexion et réessaie.';
-  if (error.code === 'DEMO_MODE') return 'Indisponible en mode démo.';
-  if (error.status === 401) return 'Session expirée : reconnecte-toi.';
-  if (error.status >= 500) return `Le serveur ne répond pas (erreur ${error.status}). Réessaie dans un instant.`;
-  return `Requête refusée (erreur ${error.status}, ${error.code}).`;
+  const { errors } = messages();
+  if (!(error instanceof ApiError)) return errors.offline;
+  if (error.code === 'DEMO_MODE') return errors.demo;
+  const known = explainCode(error.code);
+  if (known) return known;
+  if (error.status === 401) return errors.sessionExpired;
+  if (error.status >= 500) return errors.server(error.status);
+  return errors.refused(error.status, error.code);
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

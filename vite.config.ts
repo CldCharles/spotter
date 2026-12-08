@@ -35,11 +35,14 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallbackDenylist: [/^\/api\//],
       },
+      // One manifest for every language: the name works everywhere, the description is in
+      // English, the language most friends share. The app itself follows each phone's choice.
       manifest: {
         name: 'Spotter',
         short_name: 'Spotter',
-        description: 'Carnet d’entraînement pour Gymbox Sinchon.',
-        lang: 'fr',
+        description: 'Workout log for Gymbox Sinchon, in French, English, Korean and Thai.',
+        lang: 'en',
+        dir: 'ltr',
         start_url: '/',
         display: 'standalone',
         orientation: 'portrait',

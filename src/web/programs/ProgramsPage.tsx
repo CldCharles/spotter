@@ -7,20 +7,22 @@ import { PageHeader } from '../components/PageHeader';
 import { countExercises } from '../lib/format';
 import { useResource } from '../lib/useResource';
 import { loadPrograms } from './loadPrograms';
+import { useI18n } from '../i18n/LanguageContext';
 
 export function ProgramsPage() {
   const { resource, reload } = useResource(loadPrograms);
+  const { t } = useI18n();
 
   return (
     <>
       <PageHeader
-        title="Programmes"
-        action={<Link to="/programmes/nouveau" className={buttonClass('primary', 'px-3')} aria-label="Nouveau programme"><Plus size={20} /></Link>}
+        title={t.programs.title}
+        action={<Link to="/programmes/nouveau" className={buttonClass('primary', 'px-3')} aria-label={t.programs.new}><Plus size={20} /></Link>}
       />
-      {resource.status === 'loading' && <Message>Chargement…</Message>}
+      {resource.status === 'loading' && <Message>{t.common.loading}</Message>}
       {resource.status === 'error' && <LoadError error={resource.error} onRetry={reload} />}
       {resource.status === 'ready' && resource.data.length === 0 && (
-        <Message>Aucun programme. Crée ta première séance type avec le bouton +.</Message>
+        <Message>{t.programs.empty}</Message>
       )}
       {resource.status === 'ready' && (
         <ul className="space-y-2">

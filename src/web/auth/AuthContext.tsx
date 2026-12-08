@@ -30,7 +30,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** The last signed-in user, to open the app offline in the gym. Not a secret: no token. */
 const LAST_USER = 'spotter-last-user';
-const DEMO_USER: CurrentUser = { id: 0, username: 'Invité', isOwner: false, gym: 'gymbox-sinchon-1', google: null, hasPassword: true };
+/** The guest of the demo; screens show "Invité" in the language in use (t.demo.guest). */
+const DEMO_USER: CurrentUser = { id: 0, username: 'guest', isOwner: false, gym: 'gymbox-sinchon-1', google: null, hasPassword: true };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
@@ -113,6 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = use(AuthContext);
-  if (!context) throw new Error('useAuth doit être utilisé dans <AuthProvider>.');
+  if (!context) throw new Error('useAuth must be used within <AuthProvider>.');
   return context;
 }

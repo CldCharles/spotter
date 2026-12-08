@@ -1,6 +1,8 @@
 import type { BodyData, CustomExercise, PlannedExercise, Program, Workout } from '../../shared/schemas';
 import type { GymId } from '../../shared/catalog';
 import { localDateKey } from '../../shared/stats';
+import { messages } from '../i18n/i18n';
+import type { Messages } from '../i18n/messages';
 
 // Fictional data for the demo: three programs with real machines from the gym, six weeks of
 // workouts with a steady progression, and a few body measurements. Dates are relative to
@@ -17,10 +19,11 @@ export interface DemoData {
 const plan = (exerciseId: string, sets: number, repsMin: number, repsMax: number, restSeconds: number): PlannedExercise =>
   ({ exerciseId, sets, repsMin, repsMax, restSeconds });
 
-const PROGRAMS: Omit<Program, 'updatedAt'>[] = [
+/** Programs of the demo; `name` is a key of t.demo.programs, written in the guest's language. */
+const PROGRAMS: (Omit<Program, 'updatedAt' | 'name'> & { name: keyof Messages['demo']['programs'] })[] = [
   {
     id: 'd0000000-0000-4000-8000-000000000001',
-    name: 'Push · Pecs-épaules-triceps',
+    name: 'push',
     exercises: [
       plan('hs-iso-bench-press', 4, 6, 8, 180),
       plan('dumbbell-shoulder-press', 3, 8, 10, 150),
@@ -30,7 +33,7 @@ const PROGRAMS: Omit<Program, 'updatedAt'>[] = [
   },
   {
     id: 'd0000000-0000-4000-8000-000000000002',
-    name: 'Pull · Dos-biceps',
+    name: 'pull',
     exercises: [
       plan('pull-up', 4, 6, 10, 150),
       plan('hs-iso-row', 3, 8, 10, 120),
@@ -40,7 +43,7 @@ const PROGRAMS: Omit<Program, 'updatedAt'>[] = [
   },
   {
     id: 'd0000000-0000-4000-8000-000000000003',
-    name: 'Jambes',
+    name: 'legs',
     exercises: [
       plan('barbell-squat', 4, 6, 8, 180),
       plan('hs-linear-leg-press', 3, 10, 12, 150),
@@ -60,7 +63,8 @@ const START_LOAD: Record<string, [kg: number, weeklyGain: number]> = {
 
 export function createDemoData(today = new Date()): DemoData {
   const updatedAt = today.toISOString();
-  const programs = PROGRAMS.map(program => ({ ...program, updatedAt }));
+  const names = messages().demo.programs;
+  const programs: Program[] = PROGRAMS.map(program => ({ ...program, name: names[program.name], updatedAt }));
   const workouts: Workout[] = [];
 
   // Monday push, Wednesday pull, Friday legs, over the last six weeks (only days already past).

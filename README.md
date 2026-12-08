@@ -59,8 +59,12 @@ src/
     home/            Accueil : calendrier et lancement d’une séance
     feedback/        Signaler un bug ou une idée, suivre ses signalements
     review/          File de revue du propriétaire
+    i18n/            Langues (français, anglais, coréen, thaï) : un dictionnaire typé par langue,
+                     le français sert de référence et de repli ; dates et nombres par Intl
     components/      Composants d’interface partagés
 ```
+
+Les noms génériques des exercices sont traduits par leur id ; les machines gardent le nom de leur fabricant, et les noms écrits par l’utilisateur restent tels quels. Le serveur ne renvoie que des codes d’erreur, traduits par l’app.
 
 L’état partagé passe par trois contextes React, chacun avec une seule responsabilité :
 

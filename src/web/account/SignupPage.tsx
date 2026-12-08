@@ -1,27 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { Seats } from '../../shared/schemas';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
+import { useI18n, useLanguageChange } from '../i18n/LanguageContext';
+import { LanguageSelect } from '../i18n/LanguageSelect';
 import { api, ApiError, describeError } from '../lib/api';
 import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from '../auth/google';
 import { invalidMessage } from '../lib/validate';
-
-const ERRORS: Record<string, string> = {
-  INVALID_INVITATION: 'Ce code d’invitation n’existe pas ou a déjà servi.',
-  NO_SEATS: 'Il n’y a plus de place pour le moment.',
-  USERNAME_TAKEN: 'Cet identifiant est déjà pris.',
-  RATE_LIMITED: 'Trop de tentatives. Réessaie dans 15 minutes.',
-  INVALID_INPUT: 'Identifiant de 3 à 32 caractères (lettres, chiffres, . _ -) et mot de passe de 12 caractères minimum.',
-};
 
 const field = 'min-h-12 w-full rounded-xl bg-surface px-4 outline-none ring-1 ring-line placeholder:text-muted';
 
 /** Sign-up with an invitation code (the link a friend received fills it in). */
 export function SignupPage() {
   const { signup } = useAuth();
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const [seats, setSeats] = useState<Seats | null>(null);
   const googleResult = useGoogleResult();
@@ -30,6 +25,8 @@ export function SignupPage() {
   const withGoogle = google && method === 'google';
   const [error, setError] = useState(googleResult ? describeGoogleResult(googleResult) : '');
   const [busy, setBusy] = useState(false);
+  const clearError = useCallback(() => setError(''), []);
+  useLanguageChange(clearError);
 
   useEffect(() => { api.seats().then(setSeats).catch(() => setSeats(null)); }, []);
   const full = seats !== null && seats.used >= seats.max;
@@ -47,13 +44,14 @@ export function SignupPage() {
       return;
     }
     const password = String(form.get('password'));
-    if (password !== String(form.get('confirmation'))) { setError('Les deux mots de passe ne correspondent pas.'); return; }
+    if (password !== String(form.get('confirmation'))) { setError(t.signup.mismatch); return; }
     setBusy(true);
     setError('');
     try {
       await signup(String(form.get('code')), String(form.get('username')), password);
     } catch (failure) {
-      setError(failure instanceof ApiError ? ERRORS[failure.code] ?? describeError(failure) : describeError(failure));
+      // Here, refused input can only be the username or the password: say what is expected.
+      setError(failure instanceof ApiError && failure.code === 'INVALID_INPUT' ? t.signup.invalidInput : describeError(failure));
       setBusy(false);
     }
   }
@@ -61,41 +59,42 @@ export function SignupPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-8">
       <Avatar pose="wave" className="mb-4 size-24" />
-      <h1 className="mb-1 text-3xl font-bold">Rejoindre Spotter</h1>
+      <h1 className="mb-1 text-3xl font-bold">{t.signup.title}</h1>
       <p className="mb-6 text-muted">
-        Sur invitation uniquement.{seats && ` ${seats.max - seats.used} place${seats.max - seats.used > 1 ? 's' : ''} restante${seats.max - seats.used > 1 ? 's' : ''} sur ${seats.max}.`}
+        {t.signup.inviteOnly}{seats && ` ${t.signup.seatsLeft(seats.max - seats.used, seats.max)}`}
       </p>
-      {full && <Message tone="error">Toutes les places sont prises pour le moment.</Message>}
+      {full && <Message tone="error">{t.signup.full}</Message>}
       <form noValidate onSubmit={submit} className="space-y-3">
-        <input name="code" required defaultValue={params.get('code') ?? ''} autoCapitalize="characters" autoComplete="off" placeholder="Code d’invitation (ex. K7QP-M2XD)" className={field} />
-        <input name="username" required minLength={3} maxLength={32} autoCapitalize="none" autoComplete="username" placeholder="Identifiant" className={field} />
+        <input name="code" required defaultValue={params.get('code') ?? ''} autoCapitalize="characters" autoComplete="off" placeholder={t.signup.code} className={field} />
+        <input name="username" required minLength={3} maxLength={32} autoCapitalize="none" autoComplete="username" placeholder={t.signup.username} className={field} />
         {google && (
-          <div role="radiogroup" aria-label="Façon de se connecter" className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 text-sm">
+          <div role="radiogroup" aria-label={t.signup.method} className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 text-sm">
             {(['google', 'password'] as const).map(choice => (
               <button key={choice} type="button" role="radio" aria-checked={method === choice} onClick={() => setMethod(choice)}
                 className={`min-h-10 rounded-lg ${method === choice ? 'bg-raised font-medium' : 'text-muted'}`}>
-                {choice === 'google' ? 'Avec Google' : 'Avec un mot de passe'}
+                {choice === 'google' ? t.signup.withGoogle : t.signup.withPassword}
               </button>
             ))}
           </div>
         )}
         {!withGoogle && (
           <>
-            <input name="password" type="password" required minLength={12} autoComplete="new-password" placeholder="Mot de passe (12 caractères minimum)" className={field} />
-            <input name="confirmation" type="password" required minLength={12} autoComplete="new-password" placeholder="Confirmer le mot de passe" className={field} />
+            <input name="password" type="password" required minLength={12} autoComplete="new-password" placeholder={t.signup.password} className={field} />
+            <input name="confirmation" type="password" required minLength={12} autoComplete="new-password" placeholder={t.signup.confirmation} className={field} />
           </>
         )}
         <label className="flex items-start gap-3 py-1 text-sm">
           <input name="consent" type="checkbox" required className="mt-0.5 size-5 shrink-0 accent-accent" />
-          <span>J’accepte que mes données d’entraînement soient enregistrées comme décrit dans la <Link to="/confidentialite" className="text-accent underline">notice de confidentialité</Link>.</span>
+          <span>{t.signup.consentBefore}<Link to="/confidentialite" className="text-accent underline">{t.signup.consentLink}</Link>{t.signup.consentAfter}</span>
         </label>
         {error && <Message tone="error">{error}</Message>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy || full}>
-          {withGoogle ? <><GoogleLogo /> Continuer avec Google</> : busy ? 'Création…' : 'Créer mon compte'}
+          {withGoogle ? <><GoogleLogo /> {t.signup.google}</> : busy ? t.signup.submitting : t.signup.submit}
         </Button>
-        {withGoogle && <p className="text-center text-xs text-muted">Google te demandera de choisir ton compte ; Spotter ne reçoit que ton adresse e-mail et l’identifiant de ce compte.</p>}
+        {withGoogle && <p className="text-center text-xs text-muted">{t.signup.googleNote}</p>}
       </form>
-      <Link to="/" className="mt-6 text-center text-sm text-muted underline">J’ai déjà un compte</Link>
+      <Link to="/" className="mt-6 text-center text-sm text-muted underline">{t.signup.haveAccount}</Link>
+      <LanguageSelect className="mt-6" />
     </main>
   );
 }

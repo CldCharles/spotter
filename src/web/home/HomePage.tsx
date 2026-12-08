@@ -15,34 +15,36 @@ import { api } from '../lib/api';
 import { TrainingCalendar } from '../calendar/TrainingCalendar';
 import { loadPrograms } from '../programs/loadPrograms';
 import { useWorkout } from '../workout/WorkoutContext';
+import { useI18n } from '../i18n/LanguageContext';
 
 // Starting point: the training calendar, then resume the workout in progress or start one.
 
 export function HomePage() {
   const { workout, pendingCount, sync } = useWorkout();
   const { state } = useAuth();
+  const { t } = useI18n();
 
   return (
     <>
       <PageHeader
         title="Spotter"
-        subtitle={state.status === 'signed-in' && state.user.gym ? GYMS[state.user.gym] : 'Ton carnet d’entraînement'}
+        subtitle={state.status === 'signed-in' && state.user.gym ? GYMS[state.user.gym] : t.home.tagline}
         leading={<Avatar pose="wave" className="-my-2 size-16 shrink-0" />}
-        action={<Link to="/compte" aria-label="Mon compte" className="grid size-12 place-items-center text-muted"><UserRound size={22} /></Link>}
+        action={<Link to="/compte" aria-label={t.account.title} className="grid size-12 place-items-center text-muted"><UserRound size={22} /></Link>}
       />
 
       {pendingCount > 0 && (
         <button type="button" onClick={() => void sync()} className="mb-4 flex w-full items-center gap-3 rounded-2xl bg-surface p-4 text-left text-sm">
           <CloudOff size={20} className="shrink-0 text-muted" aria-hidden />
-          <span>{pendingCount} séance(s) pas encore envoyée(s). Envoi automatique au retour du réseau, ou touche pour réessayer.</span>
+          <span>{t.home.pending(pendingCount)}</span>
         </button>
       )}
 
       {workout && (
         <section className="mb-6 space-y-3 rounded-2xl bg-surface p-4">
-          <p className="text-sm text-muted">Séance en cours</p>
+          <p className="text-sm text-muted">{t.home.inProgress}</p>
           <h2 className="text-xl font-semibold">{workout.programName}</h2>
-          <Link to="/seance" className={buttonClass('primary', 'w-full')}><Play size={20} /> Reprendre</Link>
+          <Link to="/seance" className={buttonClass('primary', 'w-full')}><Play size={20} /> {t.home.resume}</Link>
         </section>
       )}
 
@@ -51,7 +53,7 @@ export function HomePage() {
       {!workout && <ProgramLauncher />}
 
       <p className="mt-8 text-center text-sm">
-        <Link to="/signaler" className="inline-flex min-h-11 items-center px-2 text-muted underline">Un bug ? Une idée ?</Link>
+        <Link to="/signaler" className="inline-flex min-h-11 items-center px-2 text-muted underline">{t.home.feedback}</Link>
       </p>
     </>
   );
@@ -59,14 +61,15 @@ export function HomePage() {
 
 function WorkoutCalendar() {
   const { resource, reload } = useResource(api.workouts);
+  const { t } = useI18n();
 
   async function remove(id: string) {
-    if (!window.confirm('Supprimer cette séance de l’historique ?')) return;
+    if (!window.confirm(t.home.confirmDelete)) return;
     await api.deleteWorkout(id).catch(() => undefined);
     await reload();
   }
 
-  if (resource.status === 'loading') return <Message>Chargement…</Message>;
+  if (resource.status === 'loading') return <Message>{t.common.loading}</Message>;
   if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
   return <TrainingCalendar workouts={resource.data} onDelete={remove} />;
 }
@@ -75,6 +78,7 @@ function ProgramLauncher() {
   const { resource, reload } = useResource(loadPrograms);
   const { start } = useWorkout();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [starting, setStarting] = useState<string | null>(null);
 
   async function launch(program: Program) {
@@ -83,20 +87,20 @@ function ProgramLauncher() {
     navigate('/seance');
   }
 
-  if (resource.status === 'loading') return <Message>Chargement…</Message>;
+  if (resource.status === 'loading') return <Message>{t.common.loading}</Message>;
   if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
   if (resource.data.length === 0) {
     return (
       <div className="mt-6 space-y-3">
-        <Message>Crée un programme pour lancer ta première séance.</Message>
-        <Link to="/programmes/nouveau" className={buttonClass('primary', 'w-full')}>Créer un programme</Link>
+        <Message>{t.home.noProgram}</Message>
+        <Link to="/programmes/nouveau" className={buttonClass('primary', 'w-full')}>{t.home.createProgram}</Link>
       </div>
     );
   }
 
   return (
     <section className="mt-6 space-y-2">
-      <h2 className="text-sm text-muted">Démarrer une séance</h2>
+      <h2 className="text-sm text-muted">{t.home.start}</h2>
       <ul className="space-y-2">
         {resource.data.map(program => (
           <li key={program.id}>

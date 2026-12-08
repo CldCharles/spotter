@@ -1,3 +1,4 @@
+import { compareText } from '../lib/format';
 import type { ExerciseInfo } from './types';
 
 // Exercises that can replace another one (machine taken, missing, or not to the user's taste).
@@ -19,7 +20,7 @@ export function findAlternatives(current: ExerciseInfo, choices: readonly Exerci
 
   return choices
     .filter(exercise => !skip.has(exercise.id) && (isSamePattern(exercise) || exercise.muscle === current.muscle))
-    .sort((a, b) => Number(isSamePattern(b)) - Number(isSamePattern(a)) || kind(a) - kind(b) || a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => Number(isSamePattern(b)) - Number(isSamePattern(a)) || kind(a) - kind(b) || compareText(a.name, b.name))
     .slice(0, MAX_ALTERNATIVES);
 }
 

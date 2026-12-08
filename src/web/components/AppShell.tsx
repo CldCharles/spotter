@@ -3,19 +3,21 @@ import { ChartColumn, Dumbbell, House, PersonStanding, Timer } from 'lucide-reac
 import { useWorkout } from '../workout/WorkoutContext';
 import { DemoBanner } from '../demo/DemoBanner';
 import { useTrackScreen } from '../feedback/lastScreen';
+import { useI18n } from '../i18n/LanguageContext';
 
 // Screen frame: content on top, tab bar at the bottom within thumb reach.
-// The "Séance" tab appears only while a workout is in progress.
+// The workout tab appears only while a workout is in progress.
 
 export function AppShell() {
   const { workout } = useWorkout();
+  const { t } = useI18n();
   useTrackScreen();
   const tabs = [
-    { to: '/', label: 'Accueil', icon: House },
-    ...(workout ? [{ to: '/seance', label: 'Séance', icon: Timer }] : []),
-    { to: '/programmes', label: 'Programmes', icon: Dumbbell },
-    { to: '/stats', label: 'Stats', icon: ChartColumn },
-    { to: '/corps', label: 'Corps', icon: PersonStanding },
+    { to: '/', label: t.nav.home, icon: House },
+    ...(workout ? [{ to: '/seance', label: t.nav.workout, icon: Timer }] : []),
+    { to: '/programmes', label: t.nav.programs, icon: Dumbbell },
+    { to: '/stats', label: t.nav.stats, icon: ChartColumn },
+    { to: '/corps', label: t.nav.body, icon: PersonStanding },
   ];
 
   return (

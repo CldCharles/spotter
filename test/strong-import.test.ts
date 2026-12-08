@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { guessEquipment, guessMuscle, matchExercise, programsFrom, toWorkoutInputs } from '../src/web/import/convert';
-import { parseCsv, parseStrongExport, toKg, workoutId } from '../src/web/import/strong';
+import { parseCsv, parseStrongExport, StrongFormatError, toKg, UNNAMED_WORKOUT, workoutId } from '../src/web/import/strong';
+
+const PINNED_UNNAMED_ID = '66e6af5d-f4d2-5650-a866-c3143cadc50d';
 import { workoutInputSchema } from '../src/shared/schemas';
 
 // A small, made-up export in the current Strong layout (no real person's data).
@@ -51,7 +53,19 @@ describe('Strong export', () => {
   });
 
   it('refuses a file that is not a Strong export', () => {
-    expect(() => parseStrongExport('nom,prénom\nLéa,Martin')).toThrow(/export Strong/);
+    expect(() => parseStrongExport('nom,prénom\nLéa,Martin')).toThrow(StrongFormatError);
+    try {
+      parseStrongExport('nom,prénom\nLéa,Martin');
+    } catch (error) {
+      expect((error as StrongFormatError).reason).toBe('not-strong');
+    }
+  });
+
+  it('keeps the id of a workout without a name, whatever the language of the app', async () => {
+    // Pinned: changing UNNAMED_WORKOUT would duplicate every unnamed workout on the next import.
+    expect(UNNAMED_WORKOUT).toBe('Séance');
+    const id = await workoutId({ name: UNNAMED_WORKOUT, startedAt: '2024-03-01T18:30:00.000Z' });
+    expect(id).toBe(PINNED_UNNAMED_ID);
   });
 
   it('gives the same id to the same workout, so a second import replaces instead of duplicating', async () => {

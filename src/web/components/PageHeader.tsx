@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
+import { useI18n } from '../i18n/LanguageContext';
 
 interface PageHeaderProps {
   title: string;
@@ -13,10 +14,11 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ title, subtitle, back, leading, action }: PageHeaderProps) {
+  const { t } = useI18n();
   return (
     <header className="flex items-center gap-2 pb-4">
       {back && (
-        <Link to={back} aria-label="Retour" className="-ml-2 grid size-12 place-items-center text-muted">
+        <Link to={back} aria-label={t.common.back} className="-ml-2 grid size-12 place-items-center text-muted">
           <ChevronLeft size={24} />
         </Link>
       )}

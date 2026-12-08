@@ -1,24 +1,24 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { api, ApiError } from '../lib/api';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
+import { useI18n, useLanguageChange } from '../i18n/LanguageContext';
+import { LanguageSelect } from '../i18n/LanguageSelect';
 import { useAuth } from './AuthContext';
 import { describeGoogleResult, goToGoogle, GoogleLogo, useGoogleEnabled, useGoogleResult } from './google';
 import { invalidMessage } from '../lib/validate';
 
-const ERRORS: Record<string, string> = {
-  INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
-  RATE_LIMITED: 'Trop de tentatives. Réessaie dans 15 minutes.',
-};
-
 export function LoginPage() {
   const { login, startDemo } = useAuth();
+  const { t } = useI18n();
   const googleResult = useGoogleResult();
   const google = useGoogleEnabled();
   const [error, setError] = useState(googleResult ? describeGoogleResult(googleResult) : '');
+  const clearError = useCallback(() => setError(''), []);
   const [busy, setBusy] = useState(false);
+  useLanguageChange(clearError);
 
   async function continueWithGoogle() {
     setBusy(true);
@@ -37,7 +37,10 @@ export function LoginPage() {
     try {
       await login(String(form.get('username')), String(form.get('password')));
     } catch (failure) {
-      setError(failure instanceof ApiError ? ERRORS[failure.code] ?? 'Connexion impossible.' : 'Pas de connexion internet.');
+      setError(!(failure instanceof ApiError) ? t.login.offline
+        : failure.code === 'INVALID_CREDENTIALS' ? t.login.wrongCredentials
+        : failure.code === 'RATE_LIMITED' ? t.errors.codes.RATE_LIMITED
+        : t.login.failed);
       setBusy(false);
     }
   }
@@ -46,24 +49,25 @@ export function LoginPage() {
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
       <Avatar pose="wave" className="mb-4 size-28" />
       <h1 className="mb-1 text-3xl font-bold">Spotter</h1>
-      <p className="mb-8 text-muted">Ton carnet d’entraînement.</p>
+      <p className="mb-8 text-muted">{t.login.tagline}</p>
       {google && (
         <>
-          <Button className="w-full" onClick={() => void continueWithGoogle()} disabled={busy}><GoogleLogo /> Continuer avec Google</Button>
-          <p className="my-4 text-center text-sm text-muted">ou avec ton identifiant</p>
+          <Button className="w-full" onClick={() => void continueWithGoogle()} disabled={busy}><GoogleLogo /> {t.login.google}</Button>
+          <p className="my-4 text-center text-sm text-muted">{t.login.orUsername}</p>
         </>
       )}
       <form noValidate onSubmit={submit} className="space-y-3">
-        <input name="username" required autoComplete="username" autoCapitalize="none" placeholder="Identifiant" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
-        <input name="password" type="password" required autoComplete="current-password" placeholder="Mot de passe" className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
+        <input name="username" required autoComplete="username" autoCapitalize="none" placeholder={t.login.username} className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
+        <input name="password" type="password" required autoComplete="current-password" placeholder={t.login.password} className="min-h-12 w-full rounded-xl bg-surface px-4 outline-none placeholder:text-muted" />
         {error && <Message tone="error">{error}</Message>}
-        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</Button>
+        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? t.login.submitting : t.login.submit}</Button>
       </form>
-      <Link to="/inscription" className="mt-4 block text-center text-sm text-accent underline">J’ai un code d’invitation</Link>
+      <Link to="/inscription" className="mt-4 block text-center text-sm text-accent underline">{t.login.invitation}</Link>
       <div className="mt-8 space-y-2 border-t border-line pt-6 text-center">
-        <Button className="w-full" onClick={startDemo}>Essayer la démo</Button>
-        <p className="text-sm text-muted">Sans compte, avec des données fictives. Rien n’est envoyé au serveur.</p>
+        <Button className="w-full" onClick={startDemo}>{t.login.demo}</Button>
+        <p className="text-sm text-muted">{t.login.demoNote}</p>
       </div>
+      <LanguageSelect className="mt-6" />
     </main>
   );
 }

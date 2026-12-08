@@ -10,6 +10,7 @@ import { RestTimerBar } from './RestTimerBar';
 import { useRestTimer } from './RestTimerContext';
 import { useWakeLock } from './useWakeLock';
 import { useWorkout } from './WorkoutContext';
+import { useI18n } from '../i18n/LanguageContext';
 
 // The whole workout on one scrolling screen: done exercises above, the current one open,
 // the next ones below. Tapping another exercise opens it instead (to change the order).
@@ -17,6 +18,7 @@ import { useWorkout } from './WorkoutContext';
 export function WorkoutPage() {
   const { workout, update, finish, discard } = useWorkout();
   const rest = useRestTimer();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [chosen, setChosen] = useState<number | null>(null);
   const [replacing, setReplacing] = useState<number | null>(null);
@@ -38,11 +40,11 @@ export function WorkoutPage() {
   const done = current === -1;
 
   async function handleFinish() {
-    const incomplete = !done && !window.confirm('Des séries ne sont pas validées. Terminer quand même ?');
+    const incomplete = !done && !window.confirm(t.workout.finishIncomplete);
     if (incomplete) return;
     rest.stop();
     if (await finish()) navigate('/');
-    else if (window.confirm('Aucune série validée. Abandonner la séance ?')) handleDiscard();
+    else if (window.confirm(t.workout.nothingDone)) handleDiscard();
   }
 
   function handleDiscard() {
@@ -53,7 +55,7 @@ export function WorkoutPage() {
 
   return (
     <>
-      <PageHeader title={workout.programName} subtitle={done ? 'Toutes les séries sont faites' : `Exercice ${current + 1} sur ${workout.exercises.length}`} />
+      <PageHeader title={workout.programName} subtitle={done ? t.workout.allDone : t.workout.progress(current + 1, workout.exercises.length)} />
       <ol className="space-y-3">
         {workout.exercises.map((exercise, index) => (
           <li key={index} ref={index === open ? openCard : undefined} className="scroll-mt-4 scroll-mb-48">
@@ -79,13 +81,13 @@ export function WorkoutPage() {
       {done && (
         <div className="mt-6 flex items-center gap-3 rounded-2xl bg-accent-soft p-4">
           <Avatar pose="happy" className="size-16 shrink-0" />
-          <p className="font-medium">Toutes les séries sont faites, bien joué !</p>
+          <p className="font-medium">{t.workout.wellDone}</p>
         </div>
       )}
       <div className="mt-6 grid gap-2">
-        <Button variant={done ? 'primary' : 'secondary'} onClick={handleFinish}>Terminer la séance</Button>
-        <Button variant="ghost" onClick={() => { if (window.confirm('Abandonner la séance ? Les séries ne seront pas enregistrées.')) handleDiscard(); }}>
-          Abandonner
+        <Button variant={done ? 'primary' : 'secondary'} onClick={handleFinish}>{t.workout.finish}</Button>
+        <Button variant="ghost" onClick={() => { if (window.confirm(t.workout.confirmDiscard)) handleDiscard(); }}>
+          {t.workout.discard}
         </Button>
       </div>
       <RestTimerBar />

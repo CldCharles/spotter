@@ -6,6 +6,7 @@ import { Message } from '../components/Message';
 import { NumberField } from '../components/NumberField';
 import { api, describeError } from '../lib/api';
 import { invalidMessage } from '../lib/validate';
+import { useI18n } from '../i18n/LanguageContext';
 
 /** Empty field → null; otherwise the number typed (comma or dot). */
 const optionalNumber = (value: FormDataEntryValue | null) => {
@@ -15,6 +16,7 @@ const optionalNumber = (value: FormDataEntryValue | null) => {
 
 /** New measurement: date and weight required, body fat and waist optional. */
 export function MeasurementForm({ onSaved }: { onSaved: () => void }) {
+  const { t } = useI18n();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -36,26 +38,26 @@ export function MeasurementForm({ onSaved }: { onSaved: () => void }) {
       form.reset();
       onSaved();
     } catch (failure) {
-      setError(`Enregistrement impossible. ${describeError(failure)}`);
+      setError(t.common.saveFailed(describeError(failure)));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Card title="Nouvelle mesure">
+    <Card title={t.body.newMeasurement}>
       <form noValidate onSubmit={submit} className="space-y-3">
         <label className="block space-y-1">
-          <span className="text-sm text-muted">Date</span>
+          <span className="text-sm text-muted">{t.body.date}</span>
           <input type="date" name="date" required defaultValue={localDateKey(new Date())} max={localDateKey(new Date())} className="min-h-12 w-full rounded-xl bg-raised px-3 outline-none" />
         </label>
-        <NumberField label="Poids (kg)" name="weight" required placeholder="75,0" />
+        <NumberField label={t.body.weightKg} name="weight" required placeholder={t.body.weightPlaceholder} />
         <div className="grid grid-cols-2 gap-2">
-          <NumberField label="Masse grasse (%)" name="bodyFat" placeholder="facultatif" />
-          <NumberField label="Tour de taille (cm)" name="waist" placeholder="facultatif" />
+          <NumberField label={t.body.bodyFat} name="bodyFat" placeholder={t.common.optional} />
+          <NumberField label={t.body.waist} name="waist" placeholder={t.common.optional} />
         </div>
         {error && <Message tone="error">{error}</Message>}
-        <Button type="submit" variant="primary" className="w-full" disabled={saving}>{saving ? 'Enregistrement…' : 'Ajouter'}</Button>
+        <Button type="submit" variant="primary" className="w-full" disabled={saving}>{saving ? t.common.saving : t.body.add}</Button>
       </form>
     </Card>
   );

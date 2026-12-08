@@ -4,6 +4,7 @@ import {
 import { lastPerformances } from '../../shared/stats';
 import type { z } from 'zod';
 import { ApiError, type Api } from '../lib/api';
+import { compareText } from '../lib/format';
 import { readJson, writeJson } from '../lib/storage';
 import { createDemoData, type DemoData } from './demoData';
 
@@ -23,7 +24,9 @@ function update(change: (data: DemoData) => void) {
   writeJson(KEY, data);
 }
 
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'fr');
+const byName = (a: { name: string }, b: { name: string }) => compareText(a.name, b.name);
+/** The guest; screens show "Invité" in the language in use (t.demo.guest). */
+const guest = (gym: DemoData['gym']) => ({ id: 0, username: 'guest', isOwner: false, gym, google: null, hasPassword: true });
 
 /** Validates like the server: invalid input is a 400 error, not a crash. */
 function validate<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> {
@@ -39,7 +42,7 @@ function without<T extends { id: string }>(list: T[], id: string): T[] {
 }
 
 export const demoApi: Api = {
-  me: async () => ({ id: 0, username: 'Invité', isOwner: false, gym: read().gym, google: null, hasPassword: true }),
+  me: async () => guest(read().gym),
   login: async () => undefined,
   logout: async () => undefined, // leaving the demo clears the whole tab storage
   // Accounts are real things: none of this exists in the demo.
@@ -55,7 +58,7 @@ export const demoApi: Api = {
   setGym: async input => {
     const { gym } = validate(gymSchema, { gym: input });
     update(data => { data.gym = gym; });
-    return { id: 0, username: 'Invité', isOwner: false, gym, google: null, hasPassword: true };
+    return guest(gym);
   },
 
   customExercises: async () => [...read().exercises].sort(byName),

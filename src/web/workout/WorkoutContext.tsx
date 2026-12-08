@@ -80,6 +80,6 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
 
 export function useWorkout() {
   const context = use(WorkoutContext);
-  if (!context) throw new Error('useWorkout doit être utilisé dans <WorkoutProvider>.');
+  if (!context) throw new Error('useWorkout must be used within <WorkoutProvider>.');
   return context;
 }

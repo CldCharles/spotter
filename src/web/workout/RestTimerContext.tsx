@@ -55,7 +55,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
 
 export function useRestTimer() {
   const actions = use(ActionsContext);
-  if (!actions) throw new Error('useRestTimer doit être utilisé dans <RestTimerProvider>.');
+  if (!actions) throw new Error('useRestTimer must be used within <RestTimerProvider>.');
   return actions;
 }
 

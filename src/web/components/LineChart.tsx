@@ -1,3 +1,5 @@
+import { useI18n } from '../i18n/LanguageContext';
+
 interface Point {
   label: string;
   value: number;
@@ -5,7 +7,7 @@ interface Point {
 
 interface LineChartProps {
   points: Point[];
-  /** Describes the curve for screen readers, e.g. "1RM estimé, en kg". */
+  /** Describes the curve for screen readers, e.g. "1RM estimé". */
   title: string;
   format?: (value: number) => string;
 }
@@ -16,6 +18,7 @@ const PADDING = { top: 16, right: 12, bottom: 22, left: 12 };
 
 /** A simple curve drawn in SVG: no chart library needed for a few dozen points. */
 export function LineChart({ points, title, format = String }: LineChartProps) {
+  const { t } = useI18n();
   if (points.length === 0) return null;
 
   const values = points.map(p => p.value);
@@ -30,7 +33,7 @@ export function LineChart({ points, title, format = String }: LineChartProps) {
 
   return (
     <figure>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={`${title} : de ${format(points[0]!.value)} à ${format(last.value)}`}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={t.chart.summary(title, format(points[0]!.value), format(last.value))}>
         <line x1={0} x2={WIDTH} y1={y(max)} y2={y(max)} className="stroke-line" strokeDasharray="4 4" />
         <line x1={0} x2={WIDTH} y1={y(min)} y2={y(min)} className="stroke-line" strokeDasharray="4 4" />
         <polyline points={path} fill="none" className="stroke-accent" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
@@ -39,8 +42,8 @@ export function LineChart({ points, title, format = String }: LineChartProps) {
         <text x={WIDTH - PADDING.right} y={HEIGHT - 6} textAnchor="end" className="fill-muted text-[11px]">{last.label}</text>
       </svg>
       <figcaption className="flex justify-between text-xs text-muted">
-        <span>min {format(min)}</span>
-        <span>max {format(max)}</span>
+        <span>{t.chart.min(format(min))}</span>
+        <span>{t.chart.max(format(max))}</span>
       </figcaption>
     </figure>
   );

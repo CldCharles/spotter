@@ -1,29 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { api, ApiError, describeError } from '../lib/api';
+import { api, describeError, explainCode } from '../lib/api';
+import { messages } from '../i18n/i18n';
 
 // Sign-in with Google, on the app's side: the server gives the Google address to go to, and
 // sends the browser back to a screen of the app with `?google=<result>`.
 
-/** What each result of a trip to Google means for the person. */
-const RESULTS: Record<string, string> = {
-  GOOGLE_EXPIRED: 'La connexion avec Google a expiré. Réessaie.',
-  GOOGLE_CANCELLED: 'Connexion avec Google annulée.',
-  GOOGLE_FAILED: 'Google n’a pas pu confirmer ton identité. Réessaie.',
-  GOOGLE_UNKNOWN: 'Aucun compte Spotter n’est relié à ce compte Google. Connecte-toi avec ton identifiant puis relie Google dans Mon compte, ou crée un compte avec un code d’invitation.',
-  GOOGLE_TAKEN: 'Ce compte Google est déjà relié à un autre compte Spotter.',
-  GOOGLE_MISMATCH: 'Ce n’est pas le compte Google relié à ton compte Spotter.',
-  GOOGLE_ALREADY_LINKED: 'Un compte Google est déjà relié : délie-le d’abord.',
-  INVALID_CREDENTIALS: 'Mot de passe incorrect.',
-  INVALID_INVITATION: 'Ce code d’invitation n’existe pas ou a déjà servi.',
-  NO_SEATS: 'Il n’y a plus de place pour le moment.',
-  USERNAME_TAKEN: 'Cet identifiant est déjà pris.',
-  RATE_LIMITED: 'Trop de tentatives. Réessaie dans 15 minutes.',
-  linked: 'Ton compte Google est relié : tu peux maintenant te connecter avec lui.',
-};
-
+/** What a result of a trip to Google means for the person, in the language in use. */
 export function describeGoogleResult(result: string): string {
-  return RESULTS[result] ?? 'La connexion avec Google n’a pas abouti.';
+  if (result === 'linked') return messages().google.linked;
+  return explainCode(result) ?? messages().google.failed;
 }
 
 /** Whether the server offers sign-in with Google (hidden when unreachable). */
@@ -53,8 +39,7 @@ export async function goToGoogle(start: () => Promise<{ url: string }>): Promise
     window.location.assign(url);
     return '';
   } catch (failure) {
-    const known = failure instanceof ApiError ? RESULTS[failure.code] : undefined;
-    return known ?? describeError(failure);
+    return describeError(failure);
   }
 }
 

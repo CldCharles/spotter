@@ -132,15 +132,3 @@ export function byPriority(a: ReviewTicket, b: ReviewTicket) {
     || Number(b.kind === 'bug') - Number(a.kind === 'bug')
     || a.createdAt.localeCompare(b.createdAt);
 }
-
-/** Status as the author reads it. */
-export const STATUS_LABELS: Record<TicketStatus, string> = {
-  new: 'Reçu',
-  triaged: 'En étude',
-  accepted: 'Accepté',
-  building: 'En construction',
-  rejected: 'Pas retenu',
-  done: 'Livré',
-};
-
-export const KIND_LABELS: Record<TicketKind, string> = { bug: 'Bug', idea: 'Idée' };
